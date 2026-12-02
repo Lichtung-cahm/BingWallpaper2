@@ -1,102 +1,145 @@
-﻿<Window x:Class="BingWallpaper.MainWindow"
+<Window x:Class="BingWallpaper.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:BingWallpaper"
-        mc:Ignorable="d"
-        Title="必应每日壁纸" Height="450" Width="800" MinHeight="450" MinWidth="800" ResizeMode="CanResizeWithGrip" AllowsTransparency="True" WindowStartupLocation="CenterScreen" WindowStyle="None" StateChanged="Window_StateChanged" Closed="Window_Closed" >
-    <Grid>
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
+        Title="必应每日壁纸" Width="1060" Height="650" MinWidth="760" MinHeight="490"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="CanResize"
+        FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        StateChanged="Window_StateChanged" Closed="Window_Closed">
+    <Window.Resources>
+        <ResourceDictionary Source="../Styles/MainWindowMaterial.xaml"/>
+    </Window.Resources>
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="57" ResizeBorderThickness="7" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+
+    <Grid x:Name="MainSurface" Background="{StaticResource MaterialBackground}">
         <Grid.RowDefinitions>
-            <RowDefinition Height="*"></RowDefinition>
+            <RowDefinition Height="65"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"></ColumnDefinition>
-        </Grid.ColumnDefinitions>
-        <Image Name="ImgPreview" Grid.Row="0" Grid.Column="0" Stretch="UniformToFill" MouseLeftButtonDown="ImgPreview_MouseLeftButtonDown" Source="/必应每日壁纸;component/Resources/BingWallpaperStart.jpg" />
-        <Grid VerticalAlignment="Top" >
+
+        <Grid Margin="22,1,10,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition></ColumnDefinition>
-                <ColumnDefinition></ColumnDefinition>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <StackPanel Name="SpToolBar" Orientation="Horizontal">
-                <Grid Margin="10 10 5 10" Tag="UnPack">
-                    <Button Name="BtnPackUp" Content="&#xF0D5;" ToolTip="收起" Style="{StaticResource BtnInfoStyle}" Click="BtnPackUp_Click" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-                    <Border Name="BrdAllRedPoint" Visibility="Hidden" Width="6" Height="6" Margin="6" CornerRadius="3" Background="Red" VerticalAlignment="Top" HorizontalAlignment="Right"></Border>
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnOpenImageFolder" Content="&#xED25;" ToolTip="打开图片文件夹" Style="{StaticResource BtnInfoStyle}" Click="BtnOpenImageFolder_Click" />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnDownload" Content="&#xE896;" ToolTip="下载" Style="{StaticResource BtnInfoStyle}" Click="BtnDownload_Click" />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnOpenSetting" Content="&#xE115;" ToolTip="设置" Style="{StaticResource BtnInfoStyle}" Click="BtnOpenSetting_Click" />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnUpdate" Content="&#xE74A;" Style="{StaticResource BtnInfoStyle}" Click="BtnUpdate_Click" />
-                    <Border Name="BrdUpdate" Visibility="Hidden" Width="20" Height="10" Margin="0" CornerRadius="5" Background="Red" VerticalAlignment="Top" HorizontalAlignment="Right">
-                        <TextBlock Text="NEW" Foreground="White" FontSize="6" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    </Border>
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnAbout" Content="&#xE11B;" ToolTip="关于" Style="{StaticResource BtnInfoStyle}" Click="BtnAbout_Click" />
-                </Grid>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="40" Height="40" CornerRadius="14" Background="{StaticResource PrimaryContainer}">
+                    <TextBlock Text="&#xEB9F;" Style="{StaticResource MaterialIcon}" FontSize="20"
+                               Foreground="{StaticResource OnPrimaryContainer}" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="必应每日壁纸" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="21"
+                           FontWeight="SemiBold" Foreground="{StaticResource OnSurface}"/>
             </StackPanel>
-            <StackPanel Name="SpToolBar2" Orientation="Horizontal" Grid.Column="1" FlowDirection="RightToLeft">
-                <Grid Margin="10 10 5 10">
-                    <Button Name="BtnClose" Content="&#xEF2C;" ToolTip="关闭" Style="{StaticResource BtnInfoStyle}" Click="BtnClose_Click" />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnMaxi" Content="&#xEF2E;" ToolTip="最大化" Style="{StaticResource BtnInfoStyle}" Click="BtnMaxi_Click" />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnMini" Content="&#xEF2D;" ToolTip="最小化" Style="{StaticResource BtnInfoStyle}" Click="BtnMini_Click"  />
-                </Grid>
-                <Grid Margin="5 10">
-                    <Button Name="BtnFeedback" Content="&#xED15;" ToolTip="反馈" Style="{StaticResource BtnInfoStyle}" Click="BtnFeedback_Click" />
-                </Grid>
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="AlbumButton" Margin="0,0,6,0" Style="{StaticResource MaterialTonalButton}"
+                        AutomationProperties.Name="相册" Click="BtnAlbum_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEB9F;" Style="{StaticResource MaterialIcon}" Margin="0,0,7,0"/>
+                        <TextBlock Text="相册" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="SettingsButton" Content="设置" AutomationProperties.Name="设置" Margin="0,0,2,0"
+                        Style="{StaticResource MaterialTextButton}" Click="BtnOpenSetting_Click"/>
+                <Button x:Name="MoreButton" Content="&#xE712;" ToolTip="更多操作" AutomationProperties.Name="更多操作"
+                        Style="{StaticResource MaterialIconButton}" Click="BtnMore_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu Style="{StaticResource MaterialMenu}">
+                            <MenuItem Header="批量下载" Click="BtnDownload_Click"/>
+                            <MenuItem Header="打开图片文件夹" Click="BtnOpenImageFolder_Click"/>
+                            <Separator Margin="7,3"/>
+                            <MenuItem Header="查看发布版本" Click="BtnUpdate_Click"/>
+                            <MenuItem Header="反馈" Click="BtnFeedback_Click"/>
+                            <MenuItem Header="关于" Click="BtnAbout_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center"
+                        shell:WindowChrome.IsHitTestVisibleInChrome="True">
+                <Border Width="1" Height="23" Margin="10,0,8,0" Background="{StaticResource SurfaceOutline}"/>
+                <Button Content="&#xE921;" ToolTip="最小化" AutomationProperties.Name="最小化"
+                        Style="{StaticResource MaterialIconButton}" Click="BtnMini_Click"/>
+                <Button x:Name="BtnMaxi" Content="&#xE922;" ToolTip="最大化" AutomationProperties.Name="最大化"
+                        Style="{StaticResource MaterialIconButton}" Click="BtnMaxi_Click"/>
+                <Button Content="&#xE8BB;" ToolTip="关闭" AutomationProperties.Name="关闭"
+                        Style="{StaticResource MaterialIconButton}" Click="BtnClose_Click"/>
             </StackPanel>
         </Grid>
-        <TextBlock Name="tbImageCopyright"  VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10 10 10 60" Foreground="#77ffffff" TextTrimming="CharacterEllipsis" />
-        <Border VerticalAlignment="Bottom" Margin="10" CornerRadius="8" Background="#9fff">
-            <Border.Effect>
-                <DropShadowEffect BlurRadius="10" Color="#6888" Direction="270" ShadowDepth="1"/>
-            </Border.Effect>
+
+        <Grid x:Name="PreviewFrame" Grid.Row="1" Margin="22,1,22,0" Background="#222336"
+              SizeChanged="PreviewFrame_SizeChanged" MouseLeftButtonDown="ImgPreview_MouseLeftButtonDown">
+            <Image x:Name="ImgPreview" Stretch="UniformToFill" AutomationProperties.Name="每日壁纸预览"
+                   Source="/必应每日壁纸;component/Resources/BingWallpaperStart.jpg"/>
+            <Border x:Name="PreviewCaption" VerticalAlignment="Bottom" Padding="19,34,19,15"
+                    Visibility="Collapsed">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#00131926"/>
+                        <GradientStop Offset="1" Color="#E3181C2B"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <TextBlock x:Name="tbImageCopyright" Foreground="White" FontSize="13"
+                           TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="44"/>
+            </Border>
+            <Border x:Name="PreviewActivity" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="16" Padding="11,6" CornerRadius="14" Background="#E31D2439" Visibility="Collapsed">
+                <TextBlock Text="正在加载壁纸…" Foreground="White" FontSize="12"
+                           AutomationProperties.LiveSetting="Polite"/>
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="2" Margin="22,12,22,20" Background="{StaticResource SurfaceContainer}"
+                CornerRadius="20" Padding="15,12">
             <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="40"></RowDefinition>
-                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="150"></ColumnDefinition>
-                    <ColumnDefinition Width="150"></ColumnDefinition>
-                    <ColumnDefinition></ColumnDefinition>
-                    <ColumnDefinition Width="70"></ColumnDefinition>
-                    <ColumnDefinition Width="110"></ColumnDefinition>
+                    <ColumnDefinition Width="156"/>
+                    <ColumnDefinition Width="12"/>
+                    <ColumnDefinition Width="156"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="9"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <ComboBox Name="cbImageSize" Grid.Row="0" Grid.Column="0" Margin="6,6,3,6" Background="#9fff" VerticalContentAlignment="Center" FontSize="14" SelectionChanged="cbImageSize_SelectionChanged">
-                    <!--<ComboBoxItem Content="1920*1200" Tag="1"/>
-                    <ComboBoxItem Content="1920*1080" Tag="2" IsSelected="True"/>
-                    <ComboBoxItem Content="1366*768" Tag="3"/>-->
-                </ComboBox>
-                <ComboBox Name="cbWallpaperStyle" Grid.Row="0" Grid.Column="1" Margin="3,6,3,6" Background="#9fff" VerticalContentAlignment="Center"  FontSize="14" SelectionChanged="cbWallpaperStyle_SelectionChanged">
-                    <!--<ComboBoxItem Content="填充" Tag="1" IsSelected="True"/>
-                    <ComboBoxItem Content="适应" Tag="2"/>
-                    <ComboBoxItem Content="拉伸" Tag="3"/>
-                    <ComboBoxItem Content="平铺" Tag="4"/>
-                    <ComboBoxItem Content="居中" Tag="5"/>
-                    <ComboBoxItem Content="跨区" Tag="6"/>-->
-                </ComboBox>
-                <Button Name="btnReflush" Grid.Row="0" Grid.Column="3" Margin="3,6,6,6" Cursor="Hand" Background="#9fff" Content="刷新" BorderBrush="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" FontSize="14"  Click="btnReflush_Click"/>
-                <Button Name="btnSetWallpaper" Grid.Row="0" Grid.Column="4" Margin="3,6,6,6" Cursor="Hand" Background="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Content="设为壁纸" BorderBrush="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" Foreground="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" FontSize="14" Click="btnSetWallpaper_Click" />
+                <StackPanel>
+                    <TextBlock x:Name="ResolutionLabel" Text="分辨率" Margin="2,0,0,5" FontSize="12"
+                               Foreground="{StaticResource OnSurfaceVariant}"/>
+                    <ComboBox x:Name="cbImageSize" Style="{StaticResource MaterialSelect}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=ResolutionLabel}"
+                              SelectionChanged="cbImageSize_SelectionChanged"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock x:Name="StyleLabel" Text="显示方式" Margin="2,0,0,5" FontSize="12"
+                               Foreground="{StaticResource OnSurfaceVariant}"/>
+                    <ComboBox x:Name="cbWallpaperStyle" Style="{StaticResource MaterialSelect}"
+                              AutomationProperties.LabeledBy="{Binding ElementName=StyleLabel}"
+                              SelectionChanged="cbWallpaperStyle_SelectionChanged"/>
+                </StackPanel>
+                <Button x:Name="btnReflush" Grid.Column="4" VerticalAlignment="Bottom" MinHeight="43"
+                        Style="{StaticResource MaterialTonalButton}" AutomationProperties.Name="刷新壁纸"
+                        Click="btnReflush_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource MaterialIcon}" Margin="0,0,7,0"/>
+                        <TextBlock Text="刷新" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
+                <Button x:Name="btnSetWallpaper" Grid.Column="6" VerticalAlignment="Bottom" MinHeight="43"
+                        Style="{StaticResource MaterialPrimaryButton}" AutomationProperties.Name="设为壁纸"
+                        Click="btnSetWallpaper_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE73E;" Style="{StaticResource MaterialIcon}" Margin="0,0,7,0"/>
+                        <TextBlock x:Name="WallpaperActionLabel" Text="设为壁纸" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Button>
             </Grid>
         </Border>
     </Grid>
-    <Window.Resources>
-        <WindowChrome x:Key="WindowChromeKey">
-            <WindowChrome.ResizeBorderThickness>
-                <Thickness>1</Thickness>
-            </WindowChrome.ResizeBorderThickness>
-        </WindowChrome>
-    </Window.Resources>
 </Window>

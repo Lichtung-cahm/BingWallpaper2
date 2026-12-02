@@ -1,31 +1,20 @@
-﻿using BingWallpaper.Core;
+using BingWallpaper.Core;
 using Vicold.Popup;
 using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace BingWallpaperAuto
 {
-    class Program
+    internal static class Program
     {
-        static void Main(string[] args)
+        [STAThread]
+        private static void Main()
         {
-            CoreEngine.Current.Logger.Info($"开机自动设置壁纸：开始【当前日期{DateTime.Now}】");
+            var engine = CoreEngine.Current;
+            if (engine.SetWallpaperAsync().GetAwaiter().GetResult())
+                return;
 
-            try
-            {
-                CoreEngine.Current.SetWallpaper();
-            }
-            catch (Exception e)
-            {
-                CoreEngine.Current.Logger.Error(e, $"开机自动设置壁纸：失败");
-                Alert.Show("设置失败", AlertTheme.Error);
-                //MessageBox.Show("失败" + e.ToString());
-            }
-            CoreEngine.Current.Logger.Info($"开机自动设置壁纸：结束");
+            engine.Logger.Error("开机自动设置壁纸失败");
+            Alert.Show("设置失败", AlertTheme.Error);
         }
     }
 }

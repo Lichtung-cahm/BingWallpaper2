@@ -2,6 +2,7 @@
 using System;
 using System.Configuration;
 using System.IO;
+using System.Globalization;
 
 namespace BingWallpaper.Core.Utilities
 {
@@ -47,18 +48,18 @@ namespace BingWallpaper.Core.Utilities
         /// <summary>
         /// 获取图片保存路径
         /// </summary>
+        private static readonly object ConfigurationLock = new object();
+        private static readonly string UserDataDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BingWallpaper2");
+        private static readonly string UserConfigPath = Path.Combine(UserDataDirectory, "Setting.config");
+
         public string GetImagePath()
         {
-            var path = ReadSetting("ImageSavePath");
-            if (string.IsNullOrEmpty(path))
-            {
-                return Path.Combine(CoreEngine.Current.AppRootDirection, "Image");
-            }
-            else
-            {
-                return path;
-            }
+            var configuredPath = GetConfiguredImagePath();
+            return string.IsNullOrWhiteSpace(configuredPath) ? Path.Combine(UserDataDirectory, "Image") : configuredPath;
         }
+
+        internal string GetConfiguredImagePath() => ReadSetting("ImageSavePath");
         /// <summary>
         /// 设置图片保存路径
         /// </summary>
@@ -126,31 +127,29 @@ namespace BingWallpaper.Core.Utilities
         /// </summary>
         public (int hour, int minute) GetAutoSetTime()
         {
-            var timeStr = ReadSetting("AutoSetTime", "0005");
-            try
+            if (DateTime.TryParseExact(ReadSetting("AutoSetTime"), "HHmm", CultureInfo.InvariantCulture,
+                DateTimeStyles.None, out DateTime time))
             {
-                var hourStr = timeStr.Substring(0, 2);
-                var hour = int.Parse(hourStr);
-                var minuteStr = timeStr.Substring(2, 2);
-                var minute = int.Parse(minuteStr);
-                return (hour, minute);
+                return (time.Hour, time.Minute);
             }
-            catch (FormatException)
-            {
-                return (0, 5);
-            }
-            catch (ArgumentOutOfRangeException)
-            {
-                return (0, 5);
-            }
-        }
-        /// <summary>
-        /// 设置自动设置壁纸时间
-        /// </summary>
-        /// <param name="hour"></param>
-        /// <param name="minute"></param>
-        public void SetAutoSetTime(int hour, int minute) => UpdateSettings("AutoSetTime", $"{hour.ToString().PadLeft(2, '0')}{minute.ToString().PadLeft(2, '0')}");
 
+            return (0, 5);
+        }
+
+        public void SetAutoSetTime(int hour, int minute) => UpdateSettings("AutoSetTime", $"{hour:D2}{minute:D2}");
+
+        public DateTime? GetLastAutomaticWallpaperDate()
+        {
+            var value = ReadSetting("LastAutomaticWallpaperDate");
+            return DateTime.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date)
+                ? (DateTime?)date
+                : null;
+        }
+
+        public void SetLastAutomaticWallpaperDate(DateTime date)
+        {
+            UpdateSettings("LastAutomaticWallpaperDate", date.ToString("yyyyMMdd", CultureInfo.InvariantCulture));
+        }
         #region 私有方法
 
         /// <summary>
@@ -247,112 +246,76 @@ namespace BingWallpaper.Core.Utilities
 
         #endregion
 
-        #region 真诚操作
-        private void ReadAllSettings()
+        private Configuration OpenSettings(string path)
         {
-            try
-            {
-                var appSettings = ConfigurationManager.AppSettings;
+            var map = new ExeConfigurationFileMap { ExeConfigFilename = path };
+            return ConfigurationManager.OpenMappedExeConfiguration(map, ConfigurationUserLevel.None);
+        }
 
-                if (appSettings.Count == 0)
+        private string SettingsPath()
+        {
+            return File.Exists(UserConfigPath)
+                ? UserConfigPath
+                : Path.Combine(CoreEngine.Current.AppRootDirection, "Config", "Setting.config");
+        }
+
+        private string ReadSetting(string key, string fallback = "")
+        {
+            lock (ConfigurationLock)
+            {
+                try
                 {
-                    Console.WriteLine("AppSettings is empty.");
+                    return OpenSettings(SettingsPath()).AppSettings.Settings[key]?.Value ?? fallback;
                 }
-                else
+                catch (ConfigurationErrorsException ex)
                 {
-                    foreach (var key in appSettings.AllKeys)
-                    {
-                        Console.WriteLine("Key: {0} Value: {1}", key, appSettings[key]);
-                    }
+                    CoreEngine.Current.Logger.Warn(ex, "读取设置失败");
+                    return fallback;
                 }
             }
-            catch (ConfigurationErrorsException)
-            {
-                Console.WriteLine("Error reading app settings");
-            }
         }
 
-        private string ReadSetting(string key, string def = "")
+        private int ReadSettingInt32(string key, int fallback = 0)
         {
-            try
-            {
-                ExeConfigurationFileMap filemap = new ExeConfigurationFileMap();
-                filemap.ExeConfigFilename = Path.Combine(CoreEngine.Current.AppRootDirection, "Config/Setting.config");//配置文件路径
-                var config = ConfigurationManager.OpenMappedExeConfiguration(filemap, ConfigurationUserLevel.None);
-                var appSettings = config.AppSettings.Settings;
-                string result = appSettings[key].Value ?? def;
-                return result;
-            }
-            catch (ConfigurationErrorsException)
-            {
-                return def;
-            }
+            return int.TryParse(ReadSetting(key), NumberStyles.Integer, CultureInfo.InvariantCulture, out int value)
+                ? value
+                : fallback;
         }
 
-        private int ReadSettingInt32(string key, int def = 0)
+        private bool ReadSettingBoolean(string key, bool fallback = true)
         {
-            var valueStr = ReadSetting(key);
-            try
-            {
-                var value = int.Parse(valueStr);
-                return value;
-            }
-            catch
-            {
-                return def;
-            }
+            return bool.TryParse(ReadSetting(key), out bool value) ? value : fallback;
         }
 
-        private bool ReadSettingBoolean(string key, bool def = true)
-        {
-            var valueStr = ReadSetting(key);
-            if (valueStr == "true")
-            {
-                return true;
-            }
-            else if (valueStr == "false")
-            {
-                return false;
-            }
-            else
-            {
-                return def;
-            }
-        }
         private void UpdateSettings(string key, string value)
         {
-            try
+            lock (ConfigurationLock)
             {
-                ExeConfigurationFileMap filemap = new ExeConfigurationFileMap();
-                filemap.ExeConfigFilename = Path.Combine(CoreEngine.Current.AppRootDirection, "Config/Setting.config");//配置文件路径
-                var config = ConfigurationManager.OpenMappedExeConfiguration(filemap, ConfigurationUserLevel.None);
-                var settings = config.AppSettings.Settings;
-                if (settings[key] == null)
+                try
                 {
-                    settings.Add(key, value);
+                    Directory.CreateDirectory(UserDataDirectory);
+                    var path = SettingsPath();
+                    var config = OpenSettings(path);
+                    var settings = config.AppSettings.Settings;
+                    if (settings[key] == null)
+                        settings.Add(key, value);
+                    else
+                        settings[key].Value = value;
+
+                    if (path == UserConfigPath)
+                        config.Save(ConfigurationSaveMode.Modified);
+                    else
+                        config.SaveAs(UserConfigPath, ConfigurationSaveMode.Modified);
                 }
-                else
+                catch (Exception ex) when (ex is ConfigurationErrorsException || ex is IOException || ex is UnauthorizedAccessException)
                 {
-                    settings[key].Value = value;
+                    CoreEngine.Current.Logger.Error(ex, "保存设置失败");
                 }
-                config.Save(ConfigurationSaveMode.Modified);
-                ConfigurationManager.RefreshSection(config.AppSettings.SectionInformation.Name);
-            }
-            catch (ConfigurationErrorsException ex)
-            {
-                Console.WriteLine("Error writing app settings");
             }
         }
 
-        private void UpdateSettings(string key, bool value)
-        {
-            UpdateSettings(key, value ? "true" : "false");
-        }
+        private void UpdateSettings(string key, bool value) => UpdateSettings(key, value ? "true" : "false");
 
-        private void UpdateSettings(string key, int value)
-        {
-            UpdateSettings(key, value.ToString());
-        }
-        #endregion
+        private void UpdateSettings(string key, int value) => UpdateSettings(key, value.ToString(CultureInfo.InvariantCulture));
     }
 }

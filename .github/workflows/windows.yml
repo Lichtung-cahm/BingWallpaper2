@@ -1,0 +1,29 @@
+name: Windows build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Restore and build
+        run: dotnet build BingWallpaper2/BingWallpaper2.sln --configuration Release
+      - name: Run tests
+        run: dotnet test BingWallpaper2/BingWallpaper2.sln --configuration Release --no-build
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: BingWallpaper2-Windows
+          path: BingWallpaper2/Release/
+          if-no-files-found: error

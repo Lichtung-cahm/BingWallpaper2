@@ -1,12 +1,6 @@
 ﻿using BingWallpaper.Core;
-using IWshRuntimeLibrary;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Reflection;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace BingWallpaper.Utilities
 {
@@ -38,28 +32,31 @@ namespace BingWallpaper.Utilities
         /// <returns></returns>
         public bool CreateDeskTopLik(string name, string description, string targetFilePath, string logoName, bool forceCreate)
         {
-            #region 创建桌面快捷方式
-            string deskTop = System.Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-            string dirPath = CoreEngine.Current.AppRootDirection;
-            string exePath = Assembly.GetExecutingAssembly().Location;
-            //System.Diagnostics.FileVersionInfo exeInfo = System.Diagnostics.FileVersionInfo.GetVersionInfo(exePath);
-            if (!forceCreate && System.IO.File.Exists($@"{deskTop}\{name}.lnk"))
+            var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            var shortcutPath = Path.Combine(desktop, name + ".lnk");
+            if (!File.Exists(targetFilePath) || (!forceCreate && File.Exists(shortcutPath)))
+                return false;
+
+            try
             {
-                //  System.IO.File.Delete(string.Format(@"{0}\快捷键名称.lnk",deskTop));//删除原来的桌面快捷键方式
+                var appPath = CoreEngine.Current.AppRootDirection;
+                var shellType = Type.GetTypeFromProgID("WScript.Shell", throwOnError: true);
+                dynamic shell = Activator.CreateInstance(shellType);
+                dynamic shortcut = shell.CreateShortcut(shortcutPath);
+                shortcut.TargetPath = targetFilePath;
+                shortcut.WorkingDirectory = appPath;
+                shortcut.WindowStyle = 1;
+                shortcut.Description = description;
+                shortcut.IconLocation = Path.Combine(appPath, "Assets", logoName + ".ico");
+                shortcut.Hotkey = "ALT+X";
+                shortcut.Save();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Warn(ex, "创建桌面快捷方式失败");
                 return false;
             }
-            WshShell shell = new WshShell();
-            IWshShortcut shortcut = (IWshShortcut)shell.CreateShortcut(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) + "\\" + $"{name}.lnk");
-            shortcut.TargetPath = targetFilePath;         //目标文件
-            shortcut.WorkingDirectory = dirPath;    //目标文件夹
-            shortcut.WindowStyle = 1;               //目标应用程序的窗口状态分为普通、最大化、最小化【1,3,7】
-            shortcut.Description = description;   //描述
-            shortcut.IconLocation = $@"{dirPath}\Assets\{logoName}.ico";  //快捷方式图标
-            shortcut.Arguments = "";
-            shortcut.Hotkey = "ALT+X";              // 快捷键
-            shortcut.Save();
-            return true;
-            #endregion
         }
     }
 }

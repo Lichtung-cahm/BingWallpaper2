@@ -76,7 +76,7 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnDownload_Click(object sender, RoutedEventArgs e)
+        private async void btnDownload_Click(object sender, RoutedEventArgs e)
         {
             if (null == dpStart.SelectedDate || null == dpEnd.SelectedDate)
             {
@@ -92,8 +92,15 @@ namespace BingWallpaper
             }
             btnDownload.Content = "正在下载";
             btnDownload.IsEnabled = false;
-            var t1 = new Task(() => Download(start, end));
-            t1.Start();
+            try
+            {
+                await DownloadAsync(start.Date, end.Date);
+            }
+            finally
+            {
+                btnDownload.Content = "开始下载";
+                btnDownload.IsEnabled = true;
+            }
         }
         #endregion
 
@@ -164,26 +171,25 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="start"></param>
         /// <param name="end"></param>
-        private void Download(DateTime start, DateTime end)
+        private async Task DownloadAsync(DateTime start, DateTime end)
         {
-
-            int interval = new TimeSpan(end.Ticks - start.Ticks).Days + 1;
-            float p = 1f;
-            for (DateTime date = start; date <= end; date = date.AddDays(1), p++)
+            int count = (end - start).Days + 1;
+            int completed = 0;
+            int failed = 0;
+            for (DateTime date = start; date <= end; date = date.AddDays(1))
             {
-                var isSuccess = CoreEngine.Current.DownloadWallpaperImage(date, out string result);
-                var progress = Convert.ToInt32((p / interval) * 100);
-                ShowLog(result, $"{date.ToString("yyyyMMdd")}.jpg", progress);
-
+                var result = await CoreEngine.Current.DownloadWallpaperImageAsync(date);
+                completed++;
+                if (!result.success)
+                    failed++;
+                string file = result.success ? result.message : date.ToString("yyyy-MM-dd");
+                ShowLog(result.success ? "可用" : result.message, file, completed * 100 / count);
             }
-            this.Dispatcher.Invoke(new Action(() =>
-            {
-                btnDownload.Content = "开始下载";
-                btnDownload.IsEnabled = true;
-                Alert.Show("下载完成", AlertTheme.Success);
-                var localImageCount = new FileUtil().GetLocalImagesUrl().Count;
-                tbPicCount.Text = $"本地：{localImageCount}张";
-            }));
+
+            string summary = failed == 0 ? "下载完成" : $"有 {failed} 张图片下载失败";
+            Alert.Show(summary, failed == 0 ? AlertTheme.Success : AlertTheme.Warning);
+            var localImageCount = new FileUtil().GetLocalImagesUrl().Count;
+            tbPicCount.Text = $"本地：{localImageCount}张";
         }
         #endregion
 
