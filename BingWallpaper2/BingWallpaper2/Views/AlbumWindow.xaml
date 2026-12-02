@@ -1,78 +1,290 @@
 <Window x:Class="BingWallpaper.AlbumWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="壁纸相册" Width="1080" Height="680" MinWidth="820" MinHeight="540"
-        WindowStartupLocation="CenterOwner" Background="#F3F6F9" FontFamily="Microsoft YaHei UI">
-    <Grid Margin="20">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <DockPanel LastChildFill="True" Margin="0,0,0,16">
-            <Button x:Name="ReloadButton" DockPanel.Dock="Right" Content="刷新" Padding="16,5"
-                    VerticalAlignment="Center" Click="Reload_Click"/>
-            <StackPanel>
-                <TextBlock Text="最近 30 天" FontSize="23" FontWeight="SemiBold"/>
-                <TextBlock x:Name="AlbumStatus" Margin="0,4,0,0" Foreground="#46566B"
-                           AutomationProperties.LiveSetting="Polite"/>
-            </StackPanel>
-        </DockPanel>
+        Title="壁纸相册" Width="1160" Height="744" MinWidth="820" MinHeight="540"
+        WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <SolidColorBrush x:Key="AlbumBackground" Color="#F8F7FE"/>
+        <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="SurfaceContainer" Color="#EEEDF6"/>
+        <SolidColorBrush x:Key="SurfaceOutline" Color="#DEDFEB"/>
+        <SolidColorBrush x:Key="OnSurface" Color="#1B1C26"/>
+        <SolidColorBrush x:Key="OnSurfaceVariant" Color="#505365"/>
+        <SolidColorBrush x:Key="Primary" Color="#4D5EA8"/>
+        <SolidColorBrush x:Key="PrimaryContainer" Color="#E0E5FF"/>
+        <SolidColorBrush x:Key="OnPrimaryContainer" Color="#17285E"/>
+        <SolidColorBrush x:Key="PrimaryHover" Color="#D4DCFA"/>
+        <SolidColorBrush x:Key="PrimaryPressed" Color="#C5D0F6"/>
+        <SolidColorBrush x:Key="MediaPlaceholder" Color="#E1E3EF"/>
 
-        <Grid Grid.Row="1">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="5*"/>
-                <ColumnDefinition Width="16"/>
-                <ColumnDefinition Width="6*"/>
-            </Grid.ColumnDefinitions>
-            <ListBox x:Name="PhotoList" Background="#F3F6F9" BorderThickness="0"
-                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     AutomationProperties.Name="壁纸日期列表"
-                     SelectionChanged="PhotoList_SelectionChanged">
-                <ListBox.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3"/>
-                    </ItemsPanelTemplate>
-                </ListBox.ItemsPanel>
-                <ListBox.ItemContainerStyle>
-                    <Style TargetType="ListBoxItem">
-                        <Setter Property="Margin" Value="0,0,5,5"/>
-                        <Setter Property="Padding" Value="4"/>
-                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                        <Setter Property="AutomationProperties.Name" Value="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}"/>
-                    </Style>
-                </ListBox.ItemContainerStyle>
-                <ListBox.ItemTemplate>
-                    <DataTemplate>
-                        <StackPanel>
-                            <Border Height="77" Background="#E1E8F0" CornerRadius="3" ClipToBounds="True">
-                                <Image Source="{Binding Thumbnail}" Stretch="UniformToFill"/>
+        <Style x:Key="AlbumIcon" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <Style x:Key="TonalButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource PrimaryContainer}"/>
+            <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainer}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="2"/>
+            <Setter Property="Padding" Value="17,8"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonSurface" CornerRadius="22" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource PrimaryHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource PrimaryPressed}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource Primary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PhotoCard" TargetType="ListBoxItem">
+            <Setter Property="Background" Value="{StaticResource Surface}"/>
+            <Setter Property="Foreground" Value="{StaticResource OnSurface}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource SurfaceOutline}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid>
+                            <Border x:Name="CardSurface" CornerRadius="17" Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                    Padding="{TemplateBinding Padding}">
+                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                             </Border>
-                            <TextBlock Text="{Binding Date, StringFormat={}{0:MM-dd}}" Margin="1,4,0,0"/>
-                        </StackPanel>
-                    </DataTemplate>
-                </ListBox.ItemTemplate>
-            </ListBox>
+                            <Border x:Name="FocusRing" CornerRadius="17" BorderBrush="{StaticResource Primary}"
+                                    BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource AlbumBackground}"/>
+                                <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource PrimaryHover}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource PrimaryContainer}"/>
+                                <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource Primary}"/>
+                                <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainer}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-            <Border Grid.Column="2" Background="White" BorderBrush="#DFE5EE" BorderThickness="1"
-                    CornerRadius="6" Padding="14">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Grid Background="#EDF2F7">
-                        <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="选中壁纸预览"/>
-                        <TextBlock x:Name="PreviewStatus" Text="选择日期查看壁纸" Foreground="#46566B"
-                                   TextAlignment="Center" TextWrapping="Wrap" Margin="12"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
-                    <StackPanel Grid.Row="1" Margin="0,12,0,0">
-                        <TextBlock x:Name="PreviewTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="PreviewCredit" Foreground="#46566B" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        <Style x:Key="ScrollTrackButton" TargetType="RepeatButton">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RepeatButton">
+                        <Border Background="Transparent"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ScrollBar">
+            <Setter Property="Width" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollBar">
+                        <Grid Background="Transparent" Margin="1,2">
+                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}"
+                                   IsDirectionReversed="True">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}"
+                                                  Style="{StaticResource ScrollTrackButton}"/>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb>
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border x:Name="ThumbSurface" Background="#9A9CB2" CornerRadius="3"
+                                                        MinHeight="24"/>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="ThumbSurface" Property="Background"
+                                                                Value="{StaticResource Primary}"/>
+                                                    </Trigger>
+                                                    <Trigger Property="IsDragging" Value="True">
+                                                        <Setter TargetName="ThumbSurface" Property="Background"
+                                                                Value="{StaticResource Primary}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}"
+                                                  Style="{StaticResource ScrollTrackButton}"/>
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <RectangleGeometry x:Key="PreviewClip" Rect="0,0,800,450" RadiusX="24" RadiusY="24"/>
+    </Window.Resources>
+
+    <Grid x:Name="AlbumSurface" Background="{StaticResource AlbumBackground}">
+        <Grid Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Grid Margin="0,0,0,20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="56" Height="56" CornerRadius="18" VerticalAlignment="Center"
+                        Background="{StaticResource PrimaryContainer}">
+                    <TextBlock Text="&#xEB9F;" FontSize="23" Style="{StaticResource AlbumIcon}"
+                               Foreground="{StaticResource OnPrimaryContainer}" HorizontalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Text="壁纸相册" FontSize="28" FontWeight="SemiBold"
+                               Foreground="{StaticResource OnSurface}"/>
+                    <TextBlock x:Name="AlbumStatus" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"
+                               Foreground="{StaticResource OnSurfaceVariant}" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+                <Button Grid.Column="2" Style="{StaticResource TonalButton}" VerticalAlignment="Center"
+                        AutomationProperties.Name="刷新相册" Click="Reload_Click">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource AlbumIcon}" Margin="0,0,8,0"/>
+                        <TextBlock Text="刷新" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
-                </Grid>
-            </Border>
+                </Button>
+            </Grid>
+
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="5*"/>
+                    <ColumnDefinition Width="20"/>
+                    <ColumnDefinition Width="6*"/>
+                </Grid.ColumnDefinitions>
+                <Border Background="{StaticResource SurfaceContainer}" CornerRadius="24" Padding="14,15,6,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="10"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="最近 30 天" Foreground="{StaticResource OnSurface}" FontSize="17"
+                                   FontWeight="SemiBold" Margin="2,0,0,0"/>
+                        <ProgressBar x:Name="AlbumProgress" Grid.Row="1" IsIndeterminate="True"
+                                     Height="3" Margin="2,0,10,0" Visibility="Hidden"
+                                     Foreground="{StaticResource Primary}" Background="{StaticResource PrimaryContainer}"/>
+                        <ListBox x:Name="PhotoList" Grid.Row="2" Padding="0" Background="Transparent" BorderThickness="0"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 AutomationProperties.Name="壁纸日期列表" ItemContainerStyle="{StaticResource PhotoCard}"
+                                 SelectionChanged="PhotoList_SelectionChanged">
+                            <ListBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="3"/>
+                                </ItemsPanelTemplate>
+                            </ListBox.ItemsPanel>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel>
+                                        <Grid Height="86">
+                                            <Rectangle RadiusX="11" RadiusY="11" Fill="{StaticResource MediaPlaceholder}"/>
+                                            <Rectangle RadiusX="11" RadiusY="11">
+                                                <Rectangle.Fill>
+                                                    <ImageBrush ImageSource="{Binding Thumbnail}" Stretch="UniformToFill"/>
+                                                </Rectangle.Fill>
+                                            </Rectangle>
+                                            <Border x:Name="SelectedBadge" Width="22" Height="22" CornerRadius="11"
+                                                    Margin="5" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                    Background="{StaticResource Primary}" Visibility="Collapsed">
+                                                <TextBlock Text="&#xE73E;" FontSize="11" Foreground="White"
+                                                           Style="{StaticResource AlbumIcon}" HorizontalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Date, StringFormat={}{0:MM 月 dd 日}}"
+                                                   FontSize="12" FontWeight="SemiBold" Margin="4,8,0,4"/>
+                                    </StackPanel>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                                     Value="True">
+                                            <Setter TargetName="SelectedBadge" Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer Grid.Column="2" Padding="0" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled">
+                    <Border Background="{StaticResource Surface}" CornerRadius="24" Padding="15"
+                            BorderBrush="{StaticResource SurfaceOutline}" BorderThickness="1">
+                        <StackPanel>
+                            <Viewbox Stretch="Uniform">
+                                <Grid Width="800" Height="450" Clip="{StaticResource PreviewClip}"
+                                      Background="{StaticResource MediaPlaceholder}">
+                                    <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="选中壁纸预览"/>
+                                    <TextBlock x:Name="PreviewStatus" Text="选择日期查看壁纸" FontSize="24"
+                                               TextAlignment="Center" TextWrapping="Wrap" Margin="24"
+                                               Foreground="{StaticResource OnSurfaceVariant}" AutomationProperties.LiveSetting="Polite"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Viewbox>
+                            <StackPanel x:Name="PreviewDetails" Visibility="Collapsed" Margin="5,16,5,5">
+                                <Border HorizontalAlignment="Left" Background="{StaticResource PrimaryContainer}"
+                                        CornerRadius="14" Padding="10,5">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE787;" FontSize="13" Style="{StaticResource AlbumIcon}"
+                                                   Foreground="{StaticResource OnPrimaryContainer}" Margin="0,0,6,0"/>
+                                        <TextBlock x:Name="PreviewDate" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource OnPrimaryContainer}"/>
+                                    </StackPanel>
+                                </Border>
+                                <TextBlock x:Name="PreviewTitle" FontSize="17" FontWeight="SemiBold"
+                                           Foreground="{StaticResource OnSurface}" Margin="0,10,0,0" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="PreviewCredit" FontSize="12"
+                                           Foreground="{StaticResource OnSurfaceVariant}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </Grid>
         </Grid>
     </Grid>
 </Window>

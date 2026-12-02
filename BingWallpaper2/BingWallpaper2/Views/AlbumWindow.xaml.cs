@@ -49,6 +49,7 @@ namespace BingWallpaper
             var token = request.Token;
             PhotoList.ItemsSource = null;
             AlbumStatus.Text = "正在读取壁纸日期…";
+            AlbumProgress.Visibility = Visibility.Visible;
 
             try
             {
@@ -82,7 +83,10 @@ namespace BingWallpaper
             finally
             {
                 if (loading == request)
+                {
                     loading = null;
+                    AlbumProgress.Visibility = Visibility.Hidden;
+                }
                 request.Dispose();
             }
         }
@@ -110,6 +114,7 @@ namespace BingWallpaper
         {
             previewing?.Cancel();
             PreviewImage.Source = null;
+            PreviewDetails.Visibility = Visibility.Collapsed;
             PreviewTitle.Text = "";
             PreviewCredit.Text = "";
             if (!(PhotoList.SelectedItem is PhotoTile tile))
@@ -119,10 +124,13 @@ namespace BingWallpaper
             }
 
             var photo = tile.Photo;
-            PreviewTitle.Text = string.IsNullOrWhiteSpace(photo.Title)
-                ? $"{photo.Date:yyyy-MM-dd}"
-                : $"{photo.Date:yyyy-MM-dd}  {photo.Title}";
-            PreviewCredit.Text = photo.Credit ?? "";
+            PreviewDate.Text = $"{photo.Date:yyyy 年 M 月 d 日}";
+            bool hasTitle = !string.IsNullOrWhiteSpace(photo.Title);
+            PreviewTitle.Text = (hasTitle ? photo.Title : photo.Credit) ?? "";
+            PreviewTitle.Visibility = PreviewTitle.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PreviewCredit.Text = hasTitle ? photo.Credit ?? "" : "";
+            PreviewCredit.Visibility = PreviewCredit.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            PreviewDetails.Visibility = Visibility.Visible;
             PreviewStatus.Text = "正在加载大图…";
             var request = new CancellationTokenSource();
             previewing = request;
