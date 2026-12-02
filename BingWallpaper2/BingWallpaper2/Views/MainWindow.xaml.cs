@@ -9,7 +9,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Media;
 
 namespace BingWallpaper
 {
@@ -19,8 +21,6 @@ namespace BingWallpaper
     public partial class MainWindow : Window
     {
         private bool _doNotInvokeCheckMethod = true;
-        private bool _isPackUp = true;
-        private bool _isWindowNormal = true;
         private TaskBarUtil taskBarUtil;
         private int previewRequest;
         private AlbumWindow albumWindow;
@@ -54,7 +54,6 @@ namespace BingWallpaper
             cbWallpaperStyle.SelectedIndex = CoreEngine.Current.WallpaperStyleList.ToList().FindIndex(s => s.Type == CoreEngine.Current.AppSetting.GetStyleMode);
 
             _doNotInvokeCheckMethod = false;
-            PackUp(_isPackUp);
 
             //设置托盘图标
             taskBarUtil = new TaskBarUtil(this);
@@ -68,22 +67,39 @@ namespace BingWallpaper
         private async Task SetAppBackgroundAsync(bool force = false, bool showSuccess = false)
         {
             int request = ++previewRequest;
-            var preview = await CoreEngine.Current.GetWallpaperImageAsync(force);
-            using (preview.image)
+            PreviewActivity.Visibility = Visibility.Visible;
+            btnReflush.IsEnabled = false;
+            try
             {
-                if (request != previewRequest)
-                    return;
-
-                if (preview.image == null)
+                var preview = await CoreEngine.Current.GetWallpaperImageAsync(force);
+                using (preview.image)
                 {
-                    Alert.Show("获取图片资源失败", AlertTheme.Error);
-                    return;
-                }
+                    if (request != previewRequest)
+                        return;
 
-                tbImageCopyright.ToolTip = tbImageCopyright.Text = preview.copyright ?? "";
-                ImgPreview.Source = new WPFSupportFormat().ChangeBitmapToImageSource(preview.image);
-                if (showSuccess)
-                    Alert.Show("获取图片资源成功", AlertTheme.Success);
+                    if (preview.image == null)
+                    {
+                        Alert.Show("获取图片资源失败", AlertTheme.Error);
+                        return;
+                    }
+
+                    ImgPreview.Source = new WPFSupportFormat().ChangeBitmapToImageSource(preview.image);
+                    tbImageCopyright.Text = preview.copyright ?? "";
+                    PreviewCaption.ToolTip = tbImageCopyright.Text;
+                    PreviewCaption.Visibility = string.IsNullOrWhiteSpace(tbImageCopyright.Text)
+                        ? Visibility.Collapsed
+                        : Visibility.Visible;
+                    if (showSuccess)
+                        Alert.Show("获取图片资源成功", AlertTheme.Success);
+                }
+            }
+            finally
+            {
+                if (request == previewRequest)
+                {
+                    PreviewActivity.Visibility = Visibility.Collapsed;
+                    btnReflush.IsEnabled = true;
+                }
             }
         }
 
@@ -93,6 +109,7 @@ namespace BingWallpaper
                 return;
 
             btnSetWallpaper.IsEnabled = false;
+            WallpaperActionLabel.Text = "正在设置…";
             try
             {
                 bool success = await CoreEngine.Current.SetWallpaperAsync();
@@ -100,6 +117,7 @@ namespace BingWallpaper
             }
             finally
             {
+                WallpaperActionLabel.Text = "设为壁纸";
                 btnSetWallpaper.IsEnabled = true;
             }
         }
@@ -127,20 +145,14 @@ namespace BingWallpaper
         /// <param name="e"></param>
         private void Window_StateChanged(object sender, System.EventArgs e)
         {
-            var w = sender as Window;
-            var state = w.WindowState;
-            if (state == WindowState.Normal)
-            {
-                BtnMaxi.Content = ((char)0xEF2E).ToString();
-                BtnMaxi.ToolTip = "最大化";
-                _isWindowNormal = true;
-            }
-            else if (state == WindowState.Maximized)
-            {
-                BtnMaxi.Content = ((char)0xEF2F).ToString();
-                BtnMaxi.ToolTip = "向下还原";
-                _isWindowNormal = false;
-            }
+            if (BtnMaxi == null)
+                return;
+
+            bool maximized = WindowState == WindowState.Maximized;
+            BtnMaxi.Content = maximized ? "\uE923" : "\uE922";
+            string action = maximized ? "还原窗口" : "最大化";
+            BtnMaxi.ToolTip = action;
+            AutomationProperties.SetName(BtnMaxi, action);
         }
         #endregion
 
@@ -298,14 +310,11 @@ namespace BingWallpaper
             albumWindow.Show();
         }
 
-/// <summary>
-        /// 收起/展开按钮点击事件
-        /// </summary>
-        /// <param name="sender"></param>
-        /// <param name="e"></param>
-        private void BtnPackUp_Click(object sender, RoutedEventArgs e)
+        private void BtnMore_Click(object sender, RoutedEventArgs e)
         {
-            PackUp(_isPackUp);
+            var button = (Button)sender;
+            button.ContextMenu.PlacementTarget = button;
+            button.ContextMenu.IsOpen = true;
         }
 
         #endregion
@@ -349,14 +358,7 @@ namespace BingWallpaper
         /// <param name="e"></param>
         private void BtnMaxi_Click(object sender, RoutedEventArgs e)
         {
-            if (_isWindowNormal)
-            {
-                WindowState = WindowState.Maximized;
-            }
-            else
-            {
-                WindowState = WindowState.Normal;
-            }
+            WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
         }
 
         /// <summary>
@@ -373,6 +375,11 @@ namespace BingWallpaper
 
         #region 其他
 
+        private void PreviewFrame_SizeChanged(object sender, SizeChangedEventArgs e)
+        {
+            PreviewFrame.Clip = new RectangleGeometry(new Rect(e.NewSize), 22, 22);
+        }
+
         /// <summary>
         /// 背景图片拖拽事件
         /// </summary>
@@ -384,27 +391,6 @@ namespace BingWallpaper
         }
 
         #endregion
-
-        #endregion
-
-        #region 成员方法
-
-        /// <summary>
-        /// 工具栏收起/展开
-        /// </summary>
-        /// <param name="isPackUp"></param>
-        private void PackUp(bool isPackUp)
-        {
-            _isPackUp = !_isPackUp;
-            foreach (var ctl in SpToolBar.Children)
-            {
-                var ctlEle = ctl as Grid;
-                if (null != ctlEle.Tag && ctlEle.Tag.ToString() == "UnPack") continue;
-                ctlEle.Visibility = isPackUp ? Visibility.Collapsed : Visibility.Visible;
-            }
-            BtnPackUp.Content = isPackUp ? ((char)0xF0D6).ToString() : ((char)0xF0D5).ToString();
-            BtnPackUp.ToolTip = isPackUp ? "展开" : "收起";
-        }
 
         #endregion
 

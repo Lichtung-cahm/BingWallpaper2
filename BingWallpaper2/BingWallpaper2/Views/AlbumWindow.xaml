@@ -5,161 +5,113 @@
         WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Window.Resources>
-        <SolidColorBrush x:Key="AlbumBackground" Color="#F8F7FE"/>
-        <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="SurfaceContainer" Color="#EEEDF6"/>
-        <SolidColorBrush x:Key="SurfaceOutline" Color="#DEDFEB"/>
-        <SolidColorBrush x:Key="OnSurface" Color="#1B1C26"/>
-        <SolidColorBrush x:Key="OnSurfaceVariant" Color="#505365"/>
-        <SolidColorBrush x:Key="Primary" Color="#4D5EA8"/>
-        <SolidColorBrush x:Key="PrimaryContainer" Color="#E0E5FF"/>
-        <SolidColorBrush x:Key="OnPrimaryContainer" Color="#17285E"/>
-        <SolidColorBrush x:Key="PrimaryHover" Color="#D4DCFA"/>
-        <SolidColorBrush x:Key="PrimaryPressed" Color="#C5D0F6"/>
-        <SolidColorBrush x:Key="MediaPlaceholder" Color="#E1E3EF"/>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="../Styles/Material.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="PhotoCard" TargetType="ListBoxItem">
+                <Setter Property="Background" Value="{StaticResource Surface}"/>
+                <Setter Property="Foreground" Value="{StaticResource OnSurface}"/>
+                <Setter Property="BorderBrush" Value="{StaticResource SurfaceOutline}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+                <Setter Property="Padding" Value="6"/>
+                <Setter Property="Margin" Value="0,0,8,8"/>
+                <Setter Property="Cursor" Value="Hand"/>
+                <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+                <Setter Property="AutomationProperties.Name" Value="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Grid>
+                                <Border x:Name="CardSurface" CornerRadius="17" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                        Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                </Border>
+                                <Border x:Name="FocusRing" CornerRadius="17" BorderBrush="{StaticResource Primary}"
+                                        BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+                            </Grid>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource MaterialBackground}"/>
+                                    <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource PrimaryHover}"/>
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource PrimaryContainer}"/>
+                                    <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource Primary}"/>
+                                    <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainer}"/>
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                    <Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/>
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <Style x:Key="AlbumIcon" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
-            <Setter Property="FontSize" Value="16"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
+            <Style x:Key="ScrollTrackButton" TargetType="RepeatButton">
+                <Setter Property="Focusable" Value="False"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RepeatButton">
+                            <Border Background="Transparent"/>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <Style x:Key="TonalButton" TargetType="Button">
-            <Setter Property="Background" Value="{StaticResource PrimaryContainer}"/>
-            <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainer}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="2"/>
-            <Setter Property="Padding" Value="17,8"/>
-            <Setter Property="MinHeight" Value="42"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="ButtonSurface" CornerRadius="22" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              RecognizesAccessKey="True"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource PrimaryHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonSurface" Property="Background" Value="{StaticResource PrimaryPressed}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{StaticResource Primary}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
+            <Style TargetType="ScrollBar">
+                <Setter Property="Width" Value="8"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Grid Background="Transparent" Margin="1,2">
+                                <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}"
+                                       IsDirectionReversed="True">
+                                    <Track.DecreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}"
+                                                      Style="{StaticResource ScrollTrackButton}"/>
+                                    </Track.DecreaseRepeatButton>
+                                    <Track.Thumb>
+                                        <Thumb>
+                                            <Thumb.Template>
+                                                <ControlTemplate TargetType="Thumb">
+                                                    <Border x:Name="ThumbSurface" Background="#9A9CB2" CornerRadius="3"
+                                                            MinHeight="24"/>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="ThumbSurface" Property="Background"
+                                                                    Value="{StaticResource Primary}"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsDragging" Value="True">
+                                                            <Setter TargetName="ThumbSurface" Property="Background"
+                                                                    Value="{StaticResource Primary}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Thumb.Template>
+                                        </Thumb>
+                                    </Track.Thumb>
+                                    <Track.IncreaseRepeatButton>
+                                        <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}"
+                                                      Style="{StaticResource ScrollTrackButton}"/>
+                                    </Track.IncreaseRepeatButton>
+                                </Track>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
 
-        <Style x:Key="PhotoCard" TargetType="ListBoxItem">
-            <Setter Property="Background" Value="{StaticResource Surface}"/>
-            <Setter Property="Foreground" Value="{StaticResource OnSurface}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource SurfaceOutline}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
-            <Setter Property="Padding" Value="6"/>
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="AutomationProperties.Name" Value="{Binding Date, StringFormat={}{0:yyyy-MM-dd}}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ListBoxItem">
-                        <Grid>
-                            <Border x:Name="CardSurface" CornerRadius="17" Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                            </Border>
-                            <Border x:Name="FocusRing" CornerRadius="17" BorderBrush="{StaticResource Primary}"
-                                    BorderThickness="2" Visibility="Collapsed" IsHitTestVisible="False"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource AlbumBackground}"/>
-                                <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource PrimaryHover}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="CardSurface" Property="Background" Value="{StaticResource PrimaryContainer}"/>
-                                <Setter TargetName="CardSurface" Property="BorderBrush" Value="{StaticResource Primary}"/>
-                                <Setter Property="Foreground" Value="{StaticResource OnPrimaryContainer}"/>
-                            </Trigger>
-                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                <Setter TargetName="FocusRing" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="ScrollTrackButton" TargetType="RepeatButton">
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Border Background="Transparent"/>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style TargetType="ScrollBar">
-            <Setter Property="Width" Value="8"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ScrollBar">
-                        <Grid Background="Transparent" Margin="1,2">
-                            <Track x:Name="PART_Track" Orientation="{TemplateBinding Orientation}"
-                                   IsDirectionReversed="True">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}"
-                                                  Style="{StaticResource ScrollTrackButton}"/>
-                                </Track.DecreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb>
-                                        <Thumb.Template>
-                                            <ControlTemplate TargetType="Thumb">
-                                                <Border x:Name="ThumbSurface" Background="#9A9CB2" CornerRadius="3"
-                                                        MinHeight="24"/>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="ThumbSurface" Property="Background"
-                                                                Value="{StaticResource Primary}"/>
-                                                    </Trigger>
-                                                    <Trigger Property="IsDragging" Value="True">
-                                                        <Setter TargetName="ThumbSurface" Property="Background"
-                                                                Value="{StaticResource Primary}"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Thumb.Template>
-                                    </Thumb>
-                                </Track.Thumb>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}"
-                                                  Style="{StaticResource ScrollTrackButton}"/>
-                                </Track.IncreaseRepeatButton>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <RectangleGeometry x:Key="PreviewClip" Rect="0,0,800,450" RadiusX="24" RadiusY="24"/>
+            <RectangleGeometry x:Key="PreviewClip" Rect="0,0,800,450" RadiusX="24" RadiusY="24"/>
+        </ResourceDictionary>
     </Window.Resources>
 
-    <Grid x:Name="AlbumSurface" Background="{StaticResource AlbumBackground}">
+    <Grid x:Name="AlbumSurface" Background="{StaticResource MaterialBackground}">
         <Grid Margin="24">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -173,7 +125,7 @@
                 </Grid.ColumnDefinitions>
                 <Border Width="56" Height="56" CornerRadius="18" VerticalAlignment="Center"
                         Background="{StaticResource PrimaryContainer}">
-                    <TextBlock Text="&#xEB9F;" FontSize="23" Style="{StaticResource AlbumIcon}"
+                    <TextBlock Text="&#xEB9F;" FontSize="23" Style="{StaticResource MaterialIcon}"
                                Foreground="{StaticResource OnPrimaryContainer}" HorizontalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
@@ -182,10 +134,10 @@
                     <TextBlock x:Name="AlbumStatus" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"
                                Foreground="{StaticResource OnSurfaceVariant}" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
-                <Button Grid.Column="2" Style="{StaticResource TonalButton}" VerticalAlignment="Center"
+                <Button Grid.Column="2" Style="{StaticResource MaterialTonalButton}" VerticalAlignment="Center"
                         AutomationProperties.Name="刷新相册" Click="Reload_Click">
                     <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource AlbumIcon}" Margin="0,0,8,0"/>
+                        <TextBlock Text="&#xE72C;" Style="{StaticResource MaterialIcon}" Margin="0,0,8,0"/>
                         <TextBlock Text="刷新" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
@@ -233,7 +185,7 @@
                                                     Margin="5" HorizontalAlignment="Right" VerticalAlignment="Top"
                                                     Background="{StaticResource Primary}" Visibility="Collapsed">
                                                 <TextBlock Text="&#xE73E;" FontSize="11" Foreground="White"
-                                                           Style="{StaticResource AlbumIcon}" HorizontalAlignment="Center"/>
+                                                           Style="{StaticResource MaterialIcon}" HorizontalAlignment="Center"/>
                                             </Border>
                                         </Grid>
                                         <TextBlock Text="{Binding Date, StringFormat={}{0:MM 月 dd 日}}"
@@ -270,7 +222,7 @@
                                 <Border HorizontalAlignment="Left" Background="{StaticResource PrimaryContainer}"
                                         CornerRadius="14" Padding="10,5">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="&#xE787;" FontSize="13" Style="{StaticResource AlbumIcon}"
+                                        <TextBlock Text="&#xE787;" FontSize="13" Style="{StaticResource MaterialIcon}"
                                                    Foreground="{StaticResource OnPrimaryContainer}" Margin="0,0,6,0"/>
                                         <TextBlock x:Name="PreviewDate" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource OnPrimaryContainer}"/>
