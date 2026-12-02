@@ -1,74 +1,69 @@
-﻿using BingWallpaper.Core;
-using FluentScheduler;
+using BingWallpaper.Core;
+using System;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 
 namespace BingWallpaper.Utilities
 {
-    /// <summary>
-    /// 
-    /// </summary>
-    public class WatcherJobUtil
+    public sealed class WatcherJobUtil
     {
-        /// <summary>
-        /// 
-        /// </summary>
-        public WatcherJobUtil()
+        private DispatcherTimer timer;
+        private bool refreshing;
+        private DateTime? lastAppliedDate;
+        private TimeSpan refreshTime;
+        private Func<Task> reloadPreview;
+
+        public void Start(Func<Task> reloadPreview)
         {
-            REG = new Registry();
+            this.reloadPreview = reloadPreview;
+            lastAppliedDate = CoreEngine.Current.AppSetting.GetLastAutomaticWallpaperDate();
+            ResetTask();
+            timer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+            timer.Tick += CheckWallpaper;
+            timer.Start();
         }
 
-        /// <summary>
-        /// 任务调度注册对象
-        /// </summary>
-        public Registry REG { get; }
-        /// <summary>
-        /// 启动
-        /// </summary>
-        public void Start()
-        {
-            //Reset(); //注册重置任务事件
-            JobManager.Initialize(REG);
-            JobManager.Start();
-            RegistryTask();
-        }
-        /// <summary>
-        /// 停止
-        /// </summary>
         public void Stop()
         {
-            JobManager.Stop();
-            JobManager.RemoveAllJobs();
-        }
-        /// <summary>
-        /// 任务注册
-        /// </summary>
-        private void RegistryTask()
-        {
-            var time=CoreEngine.Current.AppSetting.GetAutoSetTime();
-            JobManager.AddJob(() => {
-                SuperEngine.Current.ReloadBackground?.Invoke(false,false);
-            }, (s) => s
-            //.ToRunOnceAt(0, 30)
-            //.AndEvery(6)
-            //.Hours();
-            .ToRunEvery(1)
-            .Days()
-            .At(time.hour, time.minute));//.At(9, 15);
+            if (timer == null)
+                return;
 
-            JobManager.AddJob(() => {
-                CoreEngine.Current.SetWallpaperAsync();
-            }, (s) => s
-            //.ToRunOnceAt(0, 30)
-            //.AndEvery(6)
-            //.Hours();
-            .ToRunEvery(1)
-            .Days()
-            .At(time.hour, time.minute+2));//.At(9, 15);
+            timer.Stop();
+            timer.Tick -= CheckWallpaper;
+            timer = null;
         }
 
         public void ResetTask()
         {
-            Stop();
-            Start();
+            var time = CoreEngine.Current.AppSetting.GetAutoSetTime();
+            refreshTime = new TimeSpan(time.hour, time.minute, 0);
+        }
+
+        private async void CheckWallpaper(object sender, EventArgs e)
+        {
+            var now = DateTime.Now;
+            if (refreshing || now.TimeOfDay < refreshTime || lastAppliedDate == now.Date)
+                return;
+
+            refreshing = true;
+            try
+            {
+                if (await CoreEngine.Current.SetWallpaperAsync(requiredDate: now.Date))
+                {
+                    lastAppliedDate = now.Date;
+                    CoreEngine.Current.AppSetting.SetLastAutomaticWallpaperDate(now.Date);
+                    if (timer != null)
+                        await reloadPreview();
+                }
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, "自动更新壁纸失败");
+            }
+            finally
+            {
+                refreshing = false;
+            }
         }
     }
 }

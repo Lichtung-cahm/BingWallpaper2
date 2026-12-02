@@ -4,15 +4,12 @@ using BingWallpaper.Core.Model;
 using Vicold.Popup;
 using BingWallpaper.Utilities;
 using System;
-using System.ComponentModel;
 using System.Diagnostics;
-using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Forms;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace BingWallpaper
 {
@@ -25,20 +22,19 @@ namespace BingWallpaper
         private bool _isPackUp = true;
         private bool _isWindowNormal = true;
         private TaskBarUtil taskBarUtil;
+        private int previewRequest;
         /// <summary>
         /// 主窗体
         /// </summary>
         public MainWindow()
         {
             InitializeComponent();
-            SuperEngine.Current.ReloadBackground = SetAppBackground;
             CoreEngine.Current.Logger.Info("============主界面启动，UI初始化开始============");
             InitializeUI();
             CoreEngine.Current.Logger.Info("============主界面启动，UI初始化结束============");
 
-            CoreEngine.Current.Logger.Info("============检查更新开始============");
-            CheckUpdate();
-            CoreEngine.Current.Logger.Info("============检查更新结束============");
+            Loaded += async (sender, args) => await SetAppBackgroundAsync();
+            SuperEngine.Current.FWatcher.Start(() => SetAppBackgroundAsync());
         }
 
         #region 初始化
@@ -48,8 +44,6 @@ namespace BingWallpaper
         /// </summary>
         private void InitializeUI()
         {
-            //Title = $"必应每日壁纸2 version_{SuperEngine.Current.Version}（预览版）";
-
             cbImageSize.ItemsSource = CoreEngine.Current.ImageSizeList;
             cbImageSize.DisplayMemberPath = "Name";
             cbImageSize.SelectedIndex = CoreEngine.Current.ImageSizeList.ToList().FindIndex(s => s.Type == CoreEngine.Current.AppSetting.GetSizeMode);
@@ -58,8 +52,6 @@ namespace BingWallpaper
             cbWallpaperStyle.DisplayMemberPath = "Name";
             cbWallpaperStyle.SelectedIndex = CoreEngine.Current.WallpaperStyleList.ToList().FindIndex(s => s.Type == CoreEngine.Current.AppSetting.GetStyleMode);
 
-            SetAppBackground();
-            //ImgPreview.Source = new WPFSupportFormat().ChangeBitmapToImageSource( CoreEngine.Current.GetWallpaperImage());
             _doNotInvokeCheckMethod = false;
             PackUp(_isPackUp);
 
@@ -72,74 +64,44 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="force">强制从网络获取</param>
         /// <param name="showSuccess">显示获取成功弹框</param>
-        private void SetAppBackground(bool force = false,bool showSuccess = false)
+        private async Task SetAppBackgroundAsync(bool force = false, bool showSuccess = false)
         {
-            this.Dispatcher.Invoke(new Action(() =>
+            int request = ++previewRequest;
+            var preview = await CoreEngine.Current.GetWallpaperImageAsync(force);
+            using (preview.image)
             {
-                Bitmap bitmap = null;
-                using (var work = new BackgroundWorker())
-                {
-                    work.RunWorkerCompleted += new RunWorkerCompletedEventHandler((object work_sender, RunWorkerCompletedEventArgs work_e) =>
-                    {
-                        if (null == bitmap)
-                        {
-                            CoreEngine.Current.Logger.Info("获取图片资源失败");
-                            Alert.Show("获取图片资源失败", AlertTheme.Error);
-                            return;
-                        }
-                        CoreEngine.Current.Logger.Info("获取图片资源成功");
-                        tbImageCopyright.ToolTip = tbImageCopyright.Text = CoreEngine.Current.AppSetting.GetCopyright;
-                        ImgPreview.Source = new WPFSupportFormat().ChangeBitmapToImageSource(bitmap);
-                        if (showSuccess)
-                        {
-                            Alert.Show("获取图片资源成功", AlertTheme.Success);
-                        }
-                        bitmap?.Dispose();
-                    });
-                    work.DoWork += new DoWorkEventHandler((object work_sender, DoWorkEventArgs work_e) =>
-                    {
-                        bitmap = CoreEngine.Current.GetWallpaperImage(force);
-                    });
-                    work.RunWorkerAsync();
-                }
-            }));
-        }
+                if (request != previewRequest)
+                    return;
 
-        /// <summary>
-        /// 检查更新
-        /// </summary>
-        private void CheckUpdate()
-        {
-            string updatePath = null;
-            string updateVersion = null;
-            using (var work = new BackgroundWorker())
-            {
-                work.DoWork += new DoWorkEventHandler(async (object work_sender, DoWorkEventArgs work_e) =>
+                if (preview.image == null)
                 {
-                    CoreEngine.Current.Logger.Info($"开始检查更新（异步）");
-                    var update = await new UpdateUtil().FindNewUpdate();
-                    updatePath = update.path;
-                    updateVersion = update.version;
-                });
-                work.RunWorkerCompleted += new RunWorkerCompletedEventHandler((object work_sender, RunWorkerCompletedEventArgs work_e) =>
-                {
-                    if (null != updatePath)
-                    {
-                        BrdUpdate.Visibility = Visibility.Visible;
-                        BrdAllRedPoint.Visibility = Visibility.Visible;
-                        CoreEngine.Current.Logger.Info($"更新：有新版本（{updateVersion}）");
-                        BtnUpdate.ToolTip = $"更新：有新版本（{updateVersion}）";
-                    }
-                    else
-                    {
-                        CoreEngine.Current.Logger.Info("更新：已是最新版本");
-                        BtnUpdate.ToolTip = "更新：已是最新版本";
-                    }
-                });
-                work.RunWorkerAsync();
+                    Alert.Show("获取图片资源失败", AlertTheme.Error);
+                    return;
+                }
+
+                tbImageCopyright.ToolTip = tbImageCopyright.Text = preview.copyright ?? "";
+                ImgPreview.Source = new WPFSupportFormat().ChangeBitmapToImageSource(preview.image);
+                if (showSuccess)
+                    Alert.Show("获取图片资源成功", AlertTheme.Success);
             }
         }
 
+        internal async Task SetWallpaperFromUiAsync()
+        {
+            if (!btnSetWallpaper.IsEnabled)
+                return;
+
+            btnSetWallpaper.IsEnabled = false;
+            try
+            {
+                bool success = await CoreEngine.Current.SetWallpaperAsync();
+                Alert.Show(success ? "设置成功" : "设置失败", success ? AlertTheme.Success : AlertTheme.Error);
+            }
+            finally
+            {
+                btnSetWallpaper.IsEnabled = true;
+            }
+        }
         #endregion
 
         #region 窗体事件
@@ -151,7 +113,9 @@ namespace BingWallpaper
         /// <param name="e"></param>
         private void Window_Closed(object sender, System.EventArgs e)
         {
-            taskBarUtil.Dispose();
+            previewRequest++;
+            SuperEngine.Current.FWatcher.Stop();
+            taskBarUtil?.Dispose();
         }
 
 
@@ -188,9 +152,9 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnSetWallpaper_Click(object sender, RoutedEventArgs e)
+        private async void btnSetWallpaper_Click(object sender, RoutedEventArgs e)
         {
-            CoreEngine.Current.SetWallpaperAsync();
+            await SetWallpaperFromUiAsync();
         }
 
         /// <summary>
@@ -198,12 +162,15 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void cbImageSize_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+        private async void cbImageSize_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
         {
             if (_doNotInvokeCheckMethod) return;
             var item = (ImageSizeModel)cbImageSize.SelectedItem;
             CoreEngine.Current.AppSetting.SetSizeMode(item.Type);
-            CoreEngine.Current.SetWallpaperAsync(true);
+            bool success = await CoreEngine.Current.SetWallpaperAsync();
+            if (!success)
+                Alert.Show("设置失败", AlertTheme.Error);
+            await SetAppBackgroundAsync();
         }
 
         /// <summary>
@@ -224,13 +191,10 @@ namespace BingWallpaper
         /// </summary>
         /// <param name="sender"></param>
         /// <param name="e"></param>
-        private void btnReflush_Click(object sender, RoutedEventArgs e)
+        private async void btnReflush_Click(object sender, RoutedEventArgs e)
         {
-            CoreEngine.Current.Logger.Info("============刷新按钮点击，UI初始化开始============");
-            SetAppBackground(true, true);
-            CoreEngine.Current.Logger.Info("============刷新按钮点击，UI初始化结束============");
+            await SetAppBackgroundAsync(force: true, showSuccess: true);
         }
-
         #endregion
 
         #region 左上方工具栏
@@ -263,13 +227,11 @@ namespace BingWallpaper
         /// <param name="e"></param>
         private void BtnUpdate_Click(object sender, RoutedEventArgs e)
         {
-            var uw = new UpdateWindow();
-            uw.Owner = this;
-            uw.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            uw.ShowInTaskbar = false;
-            uw.Show();
+            Process.Start(new ProcessStartInfo("https://github.com/Lichtung-cahm/BingWallpaper2/releases")
+            {
+                UseShellExecute = true
+            });
         }
-
         /// <summary>
         /// 打开图片文件夹按钮点击事件
         /// </summary>
@@ -277,10 +239,23 @@ namespace BingWallpaper
         /// <param name="e"></param>
         private void BtnOpenImageFolder_Click(object sender, RoutedEventArgs e)
         {
-            string v_OpenFolderPath = CoreEngine.Current.AppSetting.GetImagePath();
-            System.Diagnostics.Process.Start("explorer.exe", v_OpenFolderPath);
+            OpenImageFolder();
         }
 
+        internal void OpenImageFolder()
+        {
+            try
+            {
+                var path = CoreEngine.Current.AppSetting.GetImagePath();
+                Directory.CreateDirectory(path);
+                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, "打开图片文件夹失败");
+                Alert.Show("无法打开图片文件夹", AlertTheme.Error);
+            }
+        }
         /// <summary>
         /// 关于按钮点击事件
         /// </summary>

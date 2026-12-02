@@ -22,7 +22,6 @@
             <StackPanel Name="SpToolBar" Orientation="Horizontal">
                 <Grid Margin="10 10 5 10" Tag="UnPack">
                     <Button Name="BtnPackUp" Content="&#xF0D5;" ToolTip="收起" Style="{StaticResource BtnInfoStyle}" Click="BtnPackUp_Click" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
-                    <Border Name="BrdAllRedPoint" Visibility="Hidden" Width="6" Height="6" Margin="6" CornerRadius="3" Background="Red" VerticalAlignment="Top" HorizontalAlignment="Right"></Border>
                 </Grid>
                 <Grid Margin="5 10">
                     <Button Name="BtnOpenImageFolder" Content="&#xED25;" ToolTip="打开图片文件夹" Style="{StaticResource BtnInfoStyle}" Click="BtnOpenImageFolder_Click" />
@@ -34,10 +33,7 @@
                     <Button Name="BtnOpenSetting" Content="&#xE115;" ToolTip="设置" Style="{StaticResource BtnInfoStyle}" Click="BtnOpenSetting_Click" />
                 </Grid>
                 <Grid Margin="5 10">
-                    <Button Name="BtnUpdate" Content="&#xE74A;" Style="{StaticResource BtnInfoStyle}" Click="BtnUpdate_Click" />
-                    <Border Name="BrdUpdate" Visibility="Hidden" Width="20" Height="10" Margin="0" CornerRadius="5" Background="Red" VerticalAlignment="Top" HorizontalAlignment="Right">
-                        <TextBlock Text="NEW" Foreground="White" FontSize="6" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    </Border>
+                    <Button Name="BtnUpdate" ToolTip="打开 GitHub 发布页" Content="&#xE74A;" Style="{StaticResource BtnInfoStyle}" Click="BtnUpdate_Click" />
                 </Grid>
                 <Grid Margin="5 10">
                     <Button Name="BtnAbout" Content="&#xE11B;" ToolTip="关于" Style="{StaticResource BtnInfoStyle}" Click="BtnAbout_Click" />

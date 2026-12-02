@@ -29,8 +29,8 @@
                 </StackPanel>
                 <StackPanel Orientation="Vertical">
                     <TextBlock Text="启动：" FontWeight="Bold"/>
-                    <CheckBox Name="ckbAutoStart" Content="开机自动启动（主程序）" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Checked="ckBoxAutoRun_Checked" Unchecked="ckBoxAutoRun_Checked" Tag="autostart" Click="ckbAutoRun_Click"/>
-                    <CheckBox Name="ckbAutoSet" Content="开机自动设置壁纸" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Checked="ckBoxAutoRun_Checked" Unchecked="ckBoxAutoRun_Checked" Tag="autoset" Click="ckbAutoRun_Click"/>
+                    <CheckBox Name="ckbAutoStart" Content="开机自动启动（主程序）" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Tag="autostart" Click="ckbAutoRun_Click"/>
+                    <CheckBox Name="ckbAutoSet" Content="开机自动设置壁纸" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Tag="autoset" Click="ckbAutoRun_Click"/>
                     <StackPanel  Margin="30 0" Orientation="Horizontal">
                         <TextBlock Text="指定开机设置时间：" FontSize="14"  Foreground="#a000" VerticalAlignment="Center"/>
                         <ccontrols:NumberBox x:Name="tboxSetHour" Text="0" FontSize="14"  Foreground="#a000" NumType="Int"  MaxValue="23" MinValue="0" VerticalContentAlignment="Center" TextAlignment="Center" VerticalAlignment="Center" Width="25" Background="{x:Null}"/>
@@ -49,6 +49,5 @@
                 </StackPanel>
             </StackPanel>
         </StackPanel>
-        <Button x:Name="btnSave" Height="35" Width="70" Visibility="Collapsed" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="10" Content="保 存" Background="{DynamicResource {x:Static SystemColors.ControlLightLightBrushKey}}" Click="btnSave_Click" />
     </Grid>
 </Window>

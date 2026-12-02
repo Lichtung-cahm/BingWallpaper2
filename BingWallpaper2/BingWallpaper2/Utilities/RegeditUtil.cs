@@ -4,10 +4,6 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 
 namespace BingWallpaper.Utilities
 {
@@ -81,82 +77,50 @@ namespace BingWallpaper.Utilities
             }
         }
 
-        /// <summary>
-        /// 设置程序开机自动运行，添加进注册表
-        /// </summary>
-        /// <param name="key"></param>
-        /// <param name="autoRun"></param>
-        /// <returns></returns>
-        public bool SetAutoSet(string key,bool autoRun)
+        private const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+
+        public bool SetAutoSet(string key, bool enabled)
         {
-            var value = _aModel[key];
-            RegistryKey reg = null;
+            var entry = _aModel[key];
             try
             {
-                var fileName = Path.Combine(CoreEngine.Current.AppRootDirection, value[1]);
-                if (!File.Exists(fileName)) return false;
+                var path = Path.Combine(CoreEngine.Current.AppRootDirection, entry[1]);
+                if (enabled && !File.Exists(path))
+                    return false;
 
-                string regName = value[0];
-                reg = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-                if (reg == null)
+                using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    reg = Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run");
+                    if (enabled)
+                        run.SetValue(entry[0], "\"" + path + "\"", RegistryValueKind.String);
+                    else
+                        run.DeleteValue(entry[0], throwOnMissingValue: false);
                 }
-                if (autoRun)
-                {
-                    reg.SetValue(regName, fileName);
-                }
-                else
-                {
-                    if (reg.GetValue(regName) != null)
-                        reg.DeleteValue(regName);
-                }
-                reg?.Close();
+                return true;
             }
-            catch(NullReferenceException e)
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is IOException)
             {
-                reg?.Close();
+                CoreEngine.Current.Logger.Error(ex, "更改开机启动设置失败");
                 return false;
             }
-            return true;
         }
 
-        /// <summary>
-        /// 查询注册表，获取程序是否开机自动运行
-        /// </summary>
         public bool GetAutoSet(string key)
         {
-            var value = _aModel[key];
-            RegistryKey reg = null;
+            var entry = _aModel[key];
             try
             {
-                var fileName = Path.Combine(CoreEngine.Current.AppRootDirection, value[1]);
-                if (!File.Exists(fileName)) return false;
-
-                string regName = value[0];
-                reg = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Run", true);
-                if (reg == null)
+                using (var run = Registry.CurrentUser.OpenSubKey(RunKey))
                 {
-                    return false;
-                }
-                if (reg.GetValue(regName) == null)
-                {
-                    reg?.Close();
-                    return false;
-                }
-                else
-                {
-                    reg?.Close();
-                    return true;
+                    var command = run?.GetValue(entry[0]) as string;
+                    var expected = Path.Combine(CoreEngine.Current.AppRootDirection, entry[1]);
+                    return string.Equals(command?.Trim('"'), expected, StringComparison.OrdinalIgnoreCase);
                 }
             }
-            catch
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is System.Security.SecurityException || ex is IOException)
             {
-                reg?.Close();
+                CoreEngine.Current.Logger.Warn(ex, "读取开机启动设置失败");
                 return false;
             }
         }
-
-
     }
 }

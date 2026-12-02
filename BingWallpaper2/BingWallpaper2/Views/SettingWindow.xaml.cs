@@ -1,7 +1,7 @@
 ﻿using BingWallpaper.Core;
 using Vicold.Popup;
 using BingWallpaper.Utilities;
-using System.Drawing;
+using System;
 using System.Windows;
 using System.Windows.Controls;
 
@@ -24,8 +24,9 @@ namespace BingWallpaper
             InitializeComponent();
 
 
-            ckbAutoSet.IsChecked = CoreEngine.Current.AppSetting.GetAutoSet;//new RegeditUtil().GetAutoSet("autoset");
-            ckbAutoStart.IsChecked = CoreEngine.Current.AppSetting.GetAutoStart;// new RegeditUtil().GetAutoSet("autostart");
+            var startup = new RegeditUtil();
+            ckbAutoSet.IsChecked = startup.GetAutoSet("autoset");
+            ckbAutoStart.IsChecked = startup.GetAutoSet("autostart");
             ckbQuitIsHidden.IsChecked = !CoreEngine.Current.AppSetting.GetCloseIsShutdown;
             var path = CoreEngine.Current.AppSetting.GetImagePath();
             tbImageSavePath.Text = path;
@@ -62,43 +63,6 @@ namespace BingWallpaper
         }
 
 
-        private void ckBoxAutoRun_Checked(object sender, RoutedEventArgs e)
-        {
-            //if (_doNotInvokeCheckMethod) return;
-            //var cb = sender as CheckBox;
-            //if (null == cb) return;
-
-            //var order = "";
-            //switch (cb.Tag.ToString())
-            //{
-            //    case "autostart":order= (bool)ckbAutoStart.IsChecked ? "ORDER_AutoStartupTrue" : "ORDER_AutoStartupFalse";
-            //        break;
-            //    case "autoset": order= (bool)ckbAutoSet.IsChecked ? "ORDER_AutoSetTrue" : "ORDER_AutoSetFalse";
-            //        break;
-            //}
-            //var result = AppStartUtil.RunAsAdminWithOrder($"{order} ORDER_Quit");
-            //var saveLastState = cb.IsChecked;
-            //if (-1 == result)
-            //{
-            //    cb.IsChecked = !saveLastState;
-            //    return;
-            //}
-            //cb.IsChecked = result==1 ? true:false;
-
-            ////new RegeditUtil().SetAutoSet(cb.Tag.ToString(), (bool)cb.IsChecked);//设置自动设置
-
-            //switch (cb.Tag.ToString())
-            //{
-            //    case "autostart":
-            //        CoreEngine.Current.AppSetting.SetAutoStart((bool)cb.IsChecked);
-            //        break;
-            //    case "autoset":
-            //        CoreEngine.Current.AppSetting.SetAutoSet((bool)cb.IsChecked);
-
-            //        break;
-            //}
-        }
-
         private void ckbQuitIsHidden_Checked(object sender, RoutedEventArgs e)
         {
             if (_doNotInvokeCheckMethod) return;
@@ -117,54 +81,17 @@ namespace BingWallpaper
             DragMove();
         }
 
-        private void btnSave_Click(object sender, RoutedEventArgs e)
-        {
-            var isAutoStart = (bool)ckbAutoStart.IsChecked ? "ORDER_AutoStartupTrue" : "ORDER_AutoStartupFalse";
-            var isAutoSet = (bool)ckbAutoSet.IsChecked ? "ORDER_AutoSetTrue" : "ORDER_AutoSetFalse";
-
-            var result = AppStartUtil.RunAsAdminWithOrder($"{isAutoStart} {isAutoSet} ORDER_Quit");
-
-            Close();
-        }
-
         private void ckbAutoRun_Click(object sender, RoutedEventArgs e)
         {
-            var cb = sender as CheckBox;
-            if (null == cb) return;
-
-            var order = "";
-            switch (cb.Tag.ToString())
+            var checkBox = (CheckBox)sender;
+            var key = (string)checkBox.Tag;
+            var startup = new RegeditUtil();
+            if (!startup.SetAutoSet(key, checkBox.IsChecked == true))
             {
-                case "autostart":
-                    order = (bool)ckbAutoStart.IsChecked ? "ORDER_AutoStartupTrue" : "ORDER_AutoStartupFalse";
-                    break;
-                case "autoset":
-                    order = (bool)ckbAutoSet.IsChecked ? "ORDER_AutoSetTrue" : "ORDER_AutoSetFalse";
-                    break;
-            }
-            var result = AppStartUtil.RunAsAdminWithOrder($"{order} ORDER_Quit");
-            var saveLastState = cb.IsChecked;
-            if (-1 == result)
-            {
-                cb.IsChecked = !saveLastState;
-                return;
-            }
-            cb.IsChecked = result == 1 ? true : false;
-
-            //new RegeditUtil().SetAutoSet(cb.Tag.ToString(), (bool)cb.IsChecked);//设置自动设置
-
-            switch (cb.Tag.ToString())
-            {
-                case "autostart":
-                    CoreEngine.Current.AppSetting.SetAutoStart((bool)cb.IsChecked);
-                    break;
-                case "autoset":
-                    CoreEngine.Current.AppSetting.SetAutoSet((bool)cb.IsChecked);
-
-                    break;
+                checkBox.IsChecked = startup.GetAutoSet(key);
+                Alert.Show("无法修改开机启动设置", AlertTheme.Error);
             }
         }
-
         private void btnCreateLik_Click(object sender, RoutedEventArgs e)
         {
             var re = LikUtil.FastCreate();
@@ -209,8 +136,12 @@ namespace BingWallpaper
 
         private void btnSetTimeSave_Click(object sender, RoutedEventArgs e)
         {
-            var hour = int.Parse(tboxSetHour.Text.ToString());
-            var minute = int.Parse(tboxSetMinute.Text.ToString());
+            if (!int.TryParse(tboxSetHour.Text, out int hour) || hour < 0 || hour > 23
+                || !int.TryParse(tboxSetMinute.Text, out int minute) || minute < 0 || minute > 59)
+            {
+                Alert.Show("请输入有效的时间", AlertTheme.Warning);
+                return;
+            }
             CoreEngine.Current.AppSetting.SetAutoSetTime(hour, minute);
             SuperEngine.Current.FWatcher.ResetTask();
             Alert.Show("", "已保存", AlertTheme.Default, new AlertConfig() { OnlyOneWindowAllowed = true });
