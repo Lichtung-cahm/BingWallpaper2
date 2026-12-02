@@ -23,6 +23,7 @@ namespace BingWallpaper
         private bool _isWindowNormal = true;
         private TaskBarUtil taskBarUtil;
         private int previewRequest;
+        private AlbumWindow albumWindow;
         /// <summary>
         /// 主窗体
         /// </summary>
@@ -281,6 +282,22 @@ namespace BingWallpaper
             // dw.Owner = this;
             dw.Show();
         }
+
+        private void BtnAlbum_Click(object sender, RoutedEventArgs e)
+        {
+            if (albumWindow != null)
+            {
+                if (albumWindow.WindowState == WindowState.Minimized)
+                    albumWindow.WindowState = WindowState.Normal;
+                albumWindow.Activate();
+                return;
+            }
+
+            albumWindow = new AlbumWindow { Owner = this };
+            albumWindow.Closed += (window, args) => albumWindow = null;
+            albumWindow.Show();
+        }
+
 /// <summary>
         /// 收起/展开按钮点击事件
         /// </summary>

@@ -23,6 +23,10 @@
                 <Grid Margin="10 10 5 10" Tag="UnPack">
                     <Button Name="BtnPackUp" Content="&#xF0D5;" ToolTip="收起" Style="{StaticResource BtnInfoStyle}" Click="BtnPackUp_Click" Foreground="{DynamicResource {x:Static SystemColors.HighlightBrushKey}}" />
                 </Grid>
+                <Grid Margin="5 10" Tag="UnPack">
+                    <Button Content="相册" ToolTip="浏览最近 30 天壁纸" Style="{StaticResource BtnInfoStyle}"
+                            Width="56" FontFamily="Microsoft YaHei UI" FontSize="13" Click="BtnAlbum_Click"/>
+                </Grid>
                 <Grid Margin="5 10">
                     <Button Name="BtnOpenImageFolder" Content="&#xED25;" ToolTip="打开图片文件夹" Style="{StaticResource BtnInfoStyle}" Click="BtnOpenImageFolder_Click" />
                 </Grid>

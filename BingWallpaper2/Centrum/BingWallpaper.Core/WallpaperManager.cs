@@ -17,7 +17,7 @@ namespace BingWallpaper.Core
 {
     internal sealed class WallpaperManager
     {
-        private const string ArchiveUrl = "https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN";
+        internal const string ArchiveUrl = "https://cn.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=zh-CN";
         private static readonly Uri BingImageHost = new Uri("https://www.bing.com");
         private static readonly HttpClient Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
         {
