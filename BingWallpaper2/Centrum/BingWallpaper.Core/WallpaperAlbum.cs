@@ -48,17 +48,30 @@ namespace BingWallpaper.Core
 
         public async Task<byte[]> GetImageAsync(Photo photo, bool thumbnail, CancellationToken cancellationToken)
         {
-            if (photo == null)
-                throw new ArgumentNullException(nameof(photo));
-
-            var size = thumbnail ? "400x240" : "1920x1080";
-            var id = Uri.EscapeDataString($"{photo.ImageKey}_{size}.jpg");
-            using (var response = await Client.GetAsync(new Uri(ImageHost, $"/th?id={id}"), cancellationToken)
+            using (var response = await Client.GetAsync(GetImageUri(photo, thumbnail), cancellationToken)
                 .ConfigureAwait(false))
             {
                 response.EnsureSuccessStatusCode();
                 return await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
             }
+        }
+
+        public Task<bool> SetAsWallpaperAsync(Photo photo, CancellationToken cancellationToken)
+        {
+            if (photo == null)
+                throw new ArgumentNullException(nameof(photo));
+
+            return WallpaperManager.SetAlbumWallpaperAsync(photo, cancellationToken);
+        }
+
+        internal static Uri GetImageUri(Photo photo, bool thumbnail)
+        {
+            if (photo == null)
+                throw new ArgumentNullException(nameof(photo));
+
+            var size = thumbnail ? "400x240" : "1920x1080";
+            var id = Uri.EscapeDataString($"{photo.ImageKey}_{size}.jpg");
+            return new Uri(ImageHost, $"/th?id={id}");
         }
 
         private static async Task<IReadOnlyList<Photo>> TryGetMetadataAsync(

@@ -232,6 +232,23 @@
                                            Foreground="{StaticResource OnSurface}" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                 <TextBlock x:Name="PreviewCredit" FontSize="12"
                                            Foreground="{StaticResource OnSurfaceVariant}" Margin="0,5,0,0" TextWrapping="Wrap"/>
+                                <Grid Margin="0,16,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock x:Name="ApplyStatus" Margin="0,0,12,0" FontSize="12"
+                                               Foreground="{StaticResource OnSurfaceVariant}" TextWrapping="Wrap"
+                                               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                                    <Button x:Name="ApplyWallpaperButton" Grid.Column="1" IsEnabled="False"
+                                            Style="{StaticResource MaterialPrimaryButton}"
+                                            AutomationProperties.Name="将选中图片设为壁纸" Click="ApplyWallpaper_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE73E;" Style="{StaticResource MaterialIcon}" Margin="0,0,7,0"/>
+                                            <TextBlock x:Name="ApplyWallpaperLabel" Text="设为壁纸" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
                             </StackPanel>
                         </StackPanel>
                     </Border>

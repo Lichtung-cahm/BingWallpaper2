@@ -10,6 +10,8 @@ using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -37,15 +39,55 @@ namespace BingWallpaper.Core
                 if (picture.path == null)
                     return false;
 
-                if (!SystemParametersInfo(20, 0, picture.path, 3))
-                    throw new Win32Exception(Marshal.GetLastWin32Error());
-
+                ApplyWallpaper(picture.path);
                 return true;
             }
             catch (Exception ex)
             {
                 CoreEngine.Current.Logger.Error(ex, "设置壁纸失败");
                 return false;
+            }
+        }
+
+        internal static async Task<bool> SetAlbumWallpaperAsync(WallpaperAlbum.Photo photo, CancellationToken cancellationToken)
+        {
+            try
+            {
+                var settings = CoreEngine.Current.AppSetting;
+                var path = await PrepareAlbumWallpaperAsync(photo, settings.GetImagePath(),
+                    GetDimensions(settings.GetSizeMode), cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                ApplyWallpaper(path);
+                return true;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, $"设置相册壁纸失败 {photo.Date:yyyy-MM-dd}");
+                return false;
+            }
+        }
+
+        internal static async Task<string> PrepareAlbumWallpaperAsync(WallpaperAlbum.Photo photo, string directory,
+            (int width, int height) dimensions, CancellationToken cancellationToken)
+        {
+            await DownloadLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var path = Path.Combine(directory, AlbumCacheFileName(photo, dimensions));
+                if (!IsCached(path, dimensions))
+                {
+                    await DownloadImageAsync(WallpaperAlbum.GetImageUri(photo, thumbnail: false), directory, path,
+                        dimensions, cancellationToken).ConfigureAwait(false);
+                }
+                return path;
+            }
+            finally
+            {
+                DownloadLock.Release();
             }
         }
 
@@ -119,7 +161,8 @@ namespace BingWallpaper.Core
                     string path = Path.Combine(directory, CacheFileName(item.Date, dimensions));
                     if (forceFromWeb || !IsCached(path, dimensions))
                     {
-                        await DownloadImageAsync(item, directory, path, dimensions).ConfigureAwait(false);
+                        await DownloadImageAsync(item.Url, directory, path, dimensions, CancellationToken.None)
+                            .ConfigureAwait(false);
                     }
                     return (path, item.Copyright);
                 }
@@ -160,14 +203,20 @@ namespace BingWallpaper.Core
             return null;
         }
 
-        private static async Task DownloadImageAsync(BingImage item, string directory, string path,
-            (int width, int height) dimensions)
+        private static async Task DownloadImageAsync(Uri source, string directory, string path,
+            (int width, int height) dimensions, CancellationToken cancellationToken)
         {
             Directory.CreateDirectory(directory);
             string tempPath = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                byte[] bytes = await Client.GetByteArrayAsync(item.Url).ConfigureAwait(false);
+                byte[] bytes;
+                using (var response = await Client.GetAsync(source, cancellationToken).ConfigureAwait(false))
+                {
+                    response.EnsureSuccessStatusCode();
+                    bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                }
+                cancellationToken.ThrowIfCancellationRequested();
                 using (var stream = new MemoryStream(bytes))
                 using (var image = Image.FromStream(stream, false, true))
                 {
@@ -182,6 +231,7 @@ namespace BingWallpaper.Core
                     }
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
                     if (File.Exists(path))
@@ -280,6 +330,17 @@ namespace BingWallpaper.Core
             return $"bing{date.ToString("yyyyMMdd", CultureInfo.InvariantCulture)}_{dimensions.width}x{dimensions.height}.jpg";
         }
 
+        internal static string AlbumCacheFileName(WallpaperAlbum.Photo photo, (int width, int height) dimensions)
+        {
+            using (var hash = SHA256.Create())
+            {
+                var bytes = hash.ComputeHash(Encoding.UTF8.GetBytes(photo.ImageKey));
+                var key = BitConverter.ToString(bytes, 0, 12).Replace("-", "").ToLowerInvariant();
+                var fileName = Path.GetFileNameWithoutExtension(CacheFileName(photo.Date, dimensions));
+                return $"{fileName}_{key}.jpg";
+            }
+        }
+
         private static (int width, int height) GetDimensions(ImageSizeType size)
         {
             switch (size)
@@ -305,6 +366,12 @@ namespace BingWallpaper.Core
             public DateTime Date { get; }
             public Uri Url { get; }
             public string Copyright { get; }
+        }
+
+        private static void ApplyWallpaper(string path)
+        {
+            if (!SystemParametersInfo(20, 0, path, 3))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
         }
 
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", CharSet = CharSet.Unicode, SetLastError = true)]

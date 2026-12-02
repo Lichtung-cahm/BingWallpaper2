@@ -16,6 +16,7 @@ namespace BingWallpaper
         private readonly WallpaperAlbum album = new WallpaperAlbum();
         private CancellationTokenSource loading;
         private CancellationTokenSource previewing;
+        private CancellationTokenSource applying;
 
         public AlbumWindow()
         {
@@ -38,6 +39,7 @@ namespace BingWallpaper
         {
             loading?.Cancel();
             previewing?.Cancel();
+            applying?.Cancel();
             base.OnClosed(e);
         }
 
@@ -117,6 +119,10 @@ namespace BingWallpaper
             PreviewDetails.Visibility = Visibility.Collapsed;
             PreviewTitle.Text = "";
             PreviewCredit.Text = "";
+            if (applying == null)
+                ApplyStatus.Text = "";
+
+            ApplyWallpaperButton.IsEnabled = false;
             if (!(PhotoList.SelectedItem is PhotoTile tile))
             {
                 PreviewStatus.Text = "选择日期查看壁纸";
@@ -131,6 +137,7 @@ namespace BingWallpaper
             PreviewCredit.Text = hasTitle ? photo.Credit ?? "" : "";
             PreviewCredit.Visibility = PreviewCredit.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             PreviewDetails.Visibility = Visibility.Visible;
+            ApplyWallpaperButton.IsEnabled = applying == null;
             PreviewStatus.Text = "正在加载大图…";
             var request = new CancellationTokenSource();
             previewing = request;
@@ -158,6 +165,44 @@ namespace BingWallpaper
             {
                 if (previewing == request)
                     previewing = null;
+                request.Dispose();
+            }
+        }
+
+        private async void ApplyWallpaper_Click(object sender, RoutedEventArgs e)
+        {
+            if (applying != null || !(PhotoList.SelectedItem is PhotoTile tile))
+                return;
+
+            var request = new CancellationTokenSource();
+            applying = request;
+            var token = request.Token;
+            var date = tile.Date.ToString("M 月 d 日");
+            ApplyWallpaperButton.IsEnabled = false;
+            ApplyWallpaperLabel.Text = "正在设置…";
+            ApplyStatus.Text = $"正在应用 {date}的图片";
+
+            try
+            {
+                bool success = await album.SetAsWallpaperAsync(tile.Photo, token);
+                if (!token.IsCancellationRequested)
+                {
+                    ApplyStatus.Text = success
+                        ? $"已将 {date}的图片设为壁纸"
+                        : $"未能设置 {date}的壁纸，请重试。";
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            finally
+            {
+                applying = null;
+                if (!token.IsCancellationRequested)
+                {
+                    ApplyWallpaperLabel.Text = "设为壁纸";
+                    ApplyWallpaperButton.IsEnabled = PhotoList.SelectedItem is PhotoTile;
+                }
                 request.Dispose();
             }
         }

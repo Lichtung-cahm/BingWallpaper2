@@ -59,5 +59,22 @@ namespace UnitTest
             Assert.AreEqual(today.AddDays(-1), photos[0].Date);
             Assert.AreEqual(today.AddDays(-30), photos.Last().Date);
         }
+
+        [TestMethod]
+        public void HistoricalWallpaperUsesTheSelectedImageAndAnIndependentCacheFile()
+        {
+            var date = new DateTime(2026, 11, 3);
+            var selected = new WallpaperAlbum.Photo(date, "OHR.Selected_ZH-CN123", null, null);
+            var other = new WallpaperAlbum.Photo(date, "OHR.Other_ZH-CN456", null, null);
+            var dimensions = (1920, 1080);
+
+            Assert.AreEqual("https://www.bing.com/th?id=OHR.Selected_ZH-CN123_1920x1080.jpg",
+                WallpaperAlbum.GetImageUri(selected, thumbnail: false).AbsoluteUri);
+            var name = WallpaperManager.AlbumCacheFileName(selected, dimensions);
+            StringAssert.StartsWith(name, "bing20261103_1920x1080_");
+            Assert.AreNotEqual(name, WallpaperManager.CacheFileName(date, dimensions));
+            Assert.AreNotEqual(name, WallpaperManager.AlbumCacheFileName(other, dimensions));
+            Assert.AreNotEqual(name, WallpaperManager.AlbumCacheFileName(selected, (1366, 768)));
+        }
     }
 }
