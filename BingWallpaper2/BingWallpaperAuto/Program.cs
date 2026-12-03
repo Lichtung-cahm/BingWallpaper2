@@ -7,10 +7,14 @@ namespace BingWallpaperAuto
     internal static class Program
     {
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
             var engine = CoreEngine.Current;
-            if (engine.SetWallpaperAsync().GetAwaiter().GetResult())
+            bool manual = Array.Exists(args, arg => arg == "--manual");
+            bool? result = manual
+                ? engine.SetWallpaperAsync().GetAwaiter().GetResult()
+                : engine.SetAutomaticWallpaperAsync().GetAwaiter().GetResult();
+            if (result != false)
                 return;
 
             engine.Logger.Error("开机自动设置壁纸失败");

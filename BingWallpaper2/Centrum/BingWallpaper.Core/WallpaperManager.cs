@@ -2,7 +2,6 @@ using BingWallpaper.Core.Model;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
@@ -30,17 +29,20 @@ namespace BingWallpaper.Core
         private static IReadOnlyList<BingImage> archive = Array.Empty<BingImage>();
         private static DateTime archiveExpires;
 
-        public async Task<bool> SetWallpaperAsync(bool forceFromWeb, DateTime? requiredDate)
+        public async Task<bool?> SetWallpaperAsync(bool forceFromWeb, DateTime? requiredDate, bool automatic)
         {
             try
             {
+                var controls = CoreEngine.Current.WallpaperControls;
+                if (automatic && !controls.AutomaticAllowed)
+                    return null;
+
                 var picture = await FindImageAsync(requiredDate, forceFromWeb, allowOfflineCache: !requiredDate.HasValue)
                     .ConfigureAwait(false);
                 if (picture.path == null)
                     return false;
 
-                ApplyWallpaper(picture.path);
-                return true;
+                return controls.Apply(picture.path, automatic) ? true : (bool?)null;
             }
             catch (Exception ex)
             {
@@ -49,7 +51,8 @@ namespace BingWallpaper.Core
             }
         }
 
-        internal static async Task<bool> SetAlbumWallpaperAsync(WallpaperAlbum.Photo photo, CancellationToken cancellationToken)
+        internal static async Task<bool> SetAlbumWallpaperAsync(WallpaperAlbum.Photo photo, CancellationToken cancellationToken,
+            bool? pin)
         {
             try
             {
@@ -57,8 +60,7 @@ namespace BingWallpaper.Core
                 var path = await PrepareAlbumWallpaperAsync(photo, settings.GetImagePath(),
                     GetDimensions(settings.GetSizeMode), cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
-                ApplyWallpaper(path);
-                return true;
+                return CoreEngine.Current.WallpaperControls.Apply(path, pin: pin);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -368,14 +370,5 @@ namespace BingWallpaper.Core
             public string Copyright { get; }
         }
 
-        private static void ApplyWallpaper(string path)
-        {
-            if (!SystemParametersInfo(20, 0, path, 3))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
-        }
-
-        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", CharSet = CharSet.Unicode, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool SystemParametersInfo(uint action, uint param, string path, uint flags);
     }
 }

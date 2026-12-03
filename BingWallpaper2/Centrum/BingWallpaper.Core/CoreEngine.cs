@@ -79,9 +79,17 @@ namespace BingWallpaper.Core
         public readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
         private readonly WallpaperManager wallpaperManager = new WallpaperManager();
 
-        public Task<bool> SetWallpaperAsync(bool forceFromWeb = false, DateTime? requiredDate = null)
+        public WallpaperControls WallpaperControls { get; } = new WallpaperControls(NewAppSettingOperation.UserDataDirectory);
+
+        public async Task<bool> SetWallpaperAsync(bool forceFromWeb = false)
         {
-            return wallpaperManager.SetWallpaperAsync(forceFromWeb, requiredDate);
+            return await wallpaperManager.SetWallpaperAsync(forceFromWeb, null, automatic: false)
+                .ConfigureAwait(false) == true;
+        }
+
+        public Task<bool?> SetAutomaticWallpaperAsync(DateTime? requiredDate = null)
+        {
+            return wallpaperManager.SetWallpaperAsync(false, requiredDate, automatic: true);
         }
 
         public Task<(Bitmap image, string copyright)> GetWallpaperImageAsync(bool forceFromWeb = false)

@@ -19,7 +19,7 @@ namespace BingWallpaper.Utilities
 
             var lu = new LikUtil();
             var b1 = lu.CreateDeskTopLik(SuperEngine.Current.AppName, "获取必应每日壁纸作为电脑桌面壁纸，并支持开机自动设置。", Path.Combine(CoreEngine.Current.AppRootDirection, $"{SuperEngine.Current.AppName}.exe"), "logo", forceCreate);
-            var b2 = lu.CreateDeskTopLik("一键设置壁纸", "一键设置必应每日壁纸", Path.Combine(CoreEngine.Current.AppRootDirection, "AutoRunning.exe"), "autologo", forceCreate);
+            var b2 = lu.CreateDeskTopLik("一键设置壁纸", "一键设置必应每日壁纸", Path.Combine(CoreEngine.Current.AppRootDirection, "AutoRunning.exe"), "autologo", forceCreate, "--manual");
             return b1 || b2;
         }
         /// <summary>
@@ -30,7 +30,8 @@ namespace BingWallpaper.Utilities
         /// <param name="targetFilePath">源文件路径</param>
         /// <param name="logoName">logo名称</param>
         /// <returns></returns>
-        public bool CreateDeskTopLik(string name, string description, string targetFilePath, string logoName, bool forceCreate)
+        public bool CreateDeskTopLik(string name, string description, string targetFilePath, string logoName, bool forceCreate,
+            string arguments = "")
         {
             var desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
             var shortcutPath = Path.Combine(desktop, name + ".lnk");
@@ -48,6 +49,7 @@ namespace BingWallpaper.Utilities
                 shortcut.WindowStyle = 1;
                 shortcut.Description = description;
                 shortcut.IconLocation = Path.Combine(appPath, "Assets", logoName + ".ico");
+                shortcut.Arguments = arguments;
                 shortcut.Hotkey = "ALT+X";
                 shortcut.Save();
                 return true;

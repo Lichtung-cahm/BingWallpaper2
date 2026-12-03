@@ -55,6 +55,9 @@
                             <MenuItem Header="批量下载" Click="BtnDownload_Click"/>
                             <MenuItem Header="打开图片文件夹" Click="BtnOpenImageFolder_Click"/>
                             <Separator Margin="7,3"/>
+                            <MenuItem x:Name="PinWallpaperMenuItem" Header="固定当前壁纸" Click="BtnPinWallpaper_Click"/>
+                            <MenuItem x:Name="UndoWallpaperMenuItem" Header="撤销上一次换图" Click="BtnUndoWallpaper_Click"/>
+                            <Separator Margin="7,3"/>
                             <MenuItem Header="查看发布版本" Click="BtnUpdate_Click"/>
                             <MenuItem Header="反馈" Click="BtnFeedback_Click"/>
                             <MenuItem Header="关于" Click="BtnAbout_Click"/>

@@ -48,7 +48,7 @@ namespace BingWallpaper.Utilities
             refreshing = true;
             try
             {
-                if (await CoreEngine.Current.SetWallpaperAsync(requiredDate: now.Date))
+                if (await CoreEngine.Current.SetAutomaticWallpaperAsync(requiredDate: now.Date) == true)
                 {
                     lastAppliedDate = now.Date;
                     CoreEngine.Current.AppSetting.SetLastAutomaticWallpaperDate(now.Date);
