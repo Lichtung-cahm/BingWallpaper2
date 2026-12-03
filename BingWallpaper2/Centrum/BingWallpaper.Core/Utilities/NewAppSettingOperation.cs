@@ -49,7 +49,7 @@ namespace BingWallpaper.Core.Utilities
         /// 获取图片保存路径
         /// </summary>
         private static readonly object ConfigurationLock = new object();
-        private static readonly string UserDataDirectory = Path.Combine(
+        internal static readonly string UserDataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BingWallpaper2");
         private static readonly string UserConfigPath = Path.Combine(UserDataDirectory, "Setting.config");
 

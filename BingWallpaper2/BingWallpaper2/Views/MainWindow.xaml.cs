@@ -24,6 +24,7 @@ namespace BingWallpaper
         private TaskBarUtil taskBarUtil;
         private int previewRequest;
         private AlbumWindow albumWindow;
+        private bool undoingWallpaper;
         /// <summary>
         /// 主窗体
         /// </summary>
@@ -180,8 +181,8 @@ namespace BingWallpaper
             if (_doNotInvokeCheckMethod) return;
             var item = (ImageSizeModel)cbImageSize.SelectedItem;
             CoreEngine.Current.AppSetting.SetSizeMode(item.Type);
-            bool success = await CoreEngine.Current.SetWallpaperAsync();
-            if (!success)
+            bool? success = await CoreEngine.Current.SetAutomaticWallpaperAsync();
+            if (success == false)
                 Alert.Show("设置失败", AlertTheme.Error);
             await SetAppBackgroundAsync();
         }
@@ -312,9 +313,72 @@ namespace BingWallpaper
 
         private void BtnMore_Click(object sender, RoutedEventArgs e)
         {
+            try
+            {
+                var status = CoreEngine.Current.WallpaperControls.GetStatus();
+                PinWallpaperMenuItem.Header = status.pinned ? "解除固定壁纸" : "固定当前壁纸";
+                PinWallpaperMenuItem.IsEnabled = true;
+                UndoWallpaperMenuItem.IsEnabled = status.canUndo && !undoingWallpaper;
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Warn(ex, "读取壁纸状态失败");
+                PinWallpaperMenuItem.IsEnabled = false;
+                UndoWallpaperMenuItem.IsEnabled = false;
+            }
             var button = (Button)sender;
             button.ContextMenu.PlacementTarget = button;
             button.ContextMenu.IsOpen = true;
+        }
+
+        private void BtnPinWallpaper_Click(object sender, RoutedEventArgs e) => TogglePinForUi();
+
+        private async void BtnUndoWallpaper_Click(object sender, RoutedEventArgs e) => await UndoWallpaperFromUiAsync();
+
+        internal void TogglePinForUi()
+        {
+            ToggleWallpaperOption(CoreEngine.Current.WallpaperControls.TogglePin, "已固定当前壁纸", "已解除固定");
+        }
+
+        internal void TogglePauseForUi()
+        {
+            ToggleWallpaperOption(CoreEngine.Current.WallpaperControls.TogglePause, "已暂停自动换图", "已解除自动换图暂停");
+        }
+
+        private static void ToggleWallpaperOption(Func<bool> toggle, string enabled, string disabled)
+        {
+            try
+            {
+                Alert.Show(toggle() ? enabled : disabled, AlertTheme.Success);
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, "保存壁纸设置失败");
+                Alert.Show("无法保存壁纸设置", AlertTheme.Error);
+            }
+        }
+
+        internal async Task UndoWallpaperFromUiAsync()
+        {
+            if (undoingWallpaper)
+                return;
+
+            undoingWallpaper = true;
+            try
+            {
+                bool restored = await Task.Run(CoreEngine.Current.WallpaperControls.Undo);
+                Alert.Show(restored ? "已恢复上一张壁纸" : "上一张壁纸已不可用",
+                    restored ? AlertTheme.Success : AlertTheme.Warning);
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, "恢复上一张壁纸失败");
+                Alert.Show("无法恢复上一张壁纸", AlertTheme.Error);
+            }
+            finally
+            {
+                undoingWallpaper = false;
+            }
         }
 
         #endregion

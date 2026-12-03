@@ -56,12 +56,12 @@ namespace BingWallpaper.Core
             }
         }
 
-        public Task<bool> SetAsWallpaperAsync(Photo photo, CancellationToken cancellationToken)
+        public Task<bool> SetAsWallpaperAsync(Photo photo, CancellationToken cancellationToken, bool? pin = null)
         {
             if (photo == null)
                 throw new ArgumentNullException(nameof(photo));
 
-            return WallpaperManager.SetAlbumWallpaperAsync(photo, cancellationToken);
+            return WallpaperManager.SetAlbumWallpaperAsync(photo, cancellationToken, pin);
         }
 
         internal static Uri GetImageUri(Photo photo, bool thumbnail)

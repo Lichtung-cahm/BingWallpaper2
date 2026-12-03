@@ -237,9 +237,14 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="ApplyStatus" Margin="0,0,12,0" FontSize="12"
-                                               Foreground="{StaticResource OnSurfaceVariant}" TextWrapping="Wrap"
-                                               VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                                    <StackPanel Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <CheckBox x:Name="PinPhoto" Content="固定这张壁纸" FontSize="13"
+                                                  ToolTip="固定后暂停自动换图，可从托盘或主界面解除固定。"
+                                                  Foreground="{StaticResource OnSurface}"/>
+                                        <TextBlock x:Name="ApplyStatus" Margin="0,5,0,0" FontSize="12"
+                                                   Foreground="{StaticResource OnSurfaceVariant}" TextWrapping="Wrap"
+                                                   AutomationProperties.LiveSetting="Polite"/>
+                                    </StackPanel>
                                     <Button x:Name="ApplyWallpaperButton" Grid.Column="1" IsEnabled="False"
                                             Style="{StaticResource MaterialPrimaryButton}"
                                             AutomationProperties.Name="将选中图片设为壁纸" Click="ApplyWallpaper_Click">

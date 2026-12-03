@@ -122,6 +122,8 @@ namespace BingWallpaper
             if (applying == null)
                 ApplyStatus.Text = "";
 
+            PinPhoto.IsChecked = false;
+            PinPhoto.IsEnabled = applying == null;
             ApplyWallpaperButton.IsEnabled = false;
             if (!(PhotoList.SelectedItem is PhotoTile tile))
             {
@@ -178,17 +180,19 @@ namespace BingWallpaper
             applying = request;
             var token = request.Token;
             var date = tile.Date.ToString("M 月 d 日");
+            bool pin = PinPhoto.IsChecked == true;
+            PinPhoto.IsEnabled = false;
             ApplyWallpaperButton.IsEnabled = false;
             ApplyWallpaperLabel.Text = "正在设置…";
             ApplyStatus.Text = $"正在应用 {date}的图片";
 
             try
             {
-                bool success = await album.SetAsWallpaperAsync(tile.Photo, token);
+                bool success = await album.SetAsWallpaperAsync(tile.Photo, token, pin);
                 if (!token.IsCancellationRequested)
                 {
                     ApplyStatus.Text = success
-                        ? $"已将 {date}的图片设为壁纸"
+                        ? (pin ? $"已固定 {date}的壁纸" : $"已将 {date}的图片设为壁纸")
                         : $"未能设置 {date}的壁纸，请重试。";
                 }
             }
@@ -201,6 +205,7 @@ namespace BingWallpaper
                 if (!token.IsCancellationRequested)
                 {
                     ApplyWallpaperLabel.Text = "设为壁纸";
+                    PinPhoto.IsEnabled = true;
                     ApplyWallpaperButton.IsEnabled = PhotoList.SelectedItem is PhotoTile;
                 }
                 request.Dispose();
