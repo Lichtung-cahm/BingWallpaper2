@@ -227,11 +227,7 @@ namespace BingWallpaper
             // //设置启动动作,确保以管理员身份运行
             //     startInfo.Verb = "runas";
             //System.Diagnostics.Process.Start(startInfo);
-            var sw = new SettingWindow();
-            sw.Owner = this;
-            sw.WindowStartupLocation = WindowStartupLocation.CenterOwner;
-            sw.ShowInTaskbar = false;
-            sw.Show();
+            SettingWindow.ShowSingle(this);
         }
         /// <summary>
         /// 升级按钮点击事件

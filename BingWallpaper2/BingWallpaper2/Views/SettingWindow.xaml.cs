@@ -12,8 +12,8 @@ namespace BingWallpaper
     /// </summary>
     public partial class SettingWindow : Window
     {
-        // 进程互斥
-        private static bool _alreadyhave = false;
+        // 当前打开的设置窗口，保证同时只有一个
+        private static SettingWindow _openWindow;
 
         private bool _doNotInvokeCheckMethod = true;
         /// <summary>
@@ -42,24 +42,34 @@ namespace BingWallpaper
 
         }
         /// <summary>
-        /// 显示
+        /// 打开设置窗口。已经打开时只把它调到前台，不会再开一个。
         /// </summary>
-        public new void Show()
+        /// <param name="owner">所属窗口，可为空</param>
+        internal static void ShowSingle(Window owner)
         {
-            if (_alreadyhave)
+            if (_openWindow != null)
             {
-                Close();
+                if (_openWindow.WindowState == WindowState.Minimized)
+                    _openWindow.WindowState = WindowState.Normal;
+                _openWindow.Activate();
+                return;
             }
-            else
+
+            var window = new SettingWindow();
+            if (owner != null && owner.IsVisible)
             {
-                _alreadyhave = true;
-                base.Show();
+                window.Owner = owner;
+                window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+                window.ShowInTaskbar = false;
             }
+            _openWindow = window;
+            window.Show();
         }
 
         private void Window_Closed(object sender, System.EventArgs e)
         {
-            _alreadyhave = false;
+            if (_openWindow == this)
+                _openWindow = null;
         }
 
 

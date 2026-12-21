@@ -1,9 +1,13 @@
 ﻿using BingWallpaper.Utilities;
 using System;
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
+using Vicold.Popup;
 
 namespace BingWallpaper
 {
@@ -12,12 +16,17 @@ namespace BingWallpaper
     /// </summary>
     public partial class App : Application
     {
+        private const string InstanceMutexName = @"Local\BingWallpaper2.Main";
+        private static Mutex instanceMutex;
+        private bool showingError;
+
         /// <summary>
         /// 程序启动
         /// </summary>
         /// <param name="e"></param>
         protected override void OnStartup(StartupEventArgs e)
         {
+            RegisterErrorHandlers();
             Core.CoreEngine.Current.Logger.Info("程序启动");
             base.OnStartup(e);
 #if !DEBUG
@@ -30,6 +39,70 @@ namespace BingWallpaper
             }
 #endif
         }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            if (instanceMutex != null)
+            {
+                try
+                {
+                    instanceMutex.ReleaseMutex();
+                }
+                catch (ApplicationException)
+                {
+                }
+                instanceMutex.Dispose();
+                instanceMutex = null;
+            }
+            base.OnExit(e);
+        }
+
+        #region 全局异常处理
+
+        /// <summary>
+        /// 记录所有未处理的异常。界面上的异常不再让程序直接闪退。
+        /// </summary>
+        private void RegisterErrorHandlers()
+        {
+            DispatcherUnhandledException += App_DispatcherUnhandledException;
+            AppDomain.CurrentDomain.UnhandledException += (sender, args) =>
+                Core.CoreEngine.Current.Logger.Error(args.ExceptionObject as Exception,
+                    $"未处理的异常，程序即将退出：{args.ExceptionObject}");
+            TaskScheduler.UnobservedTaskException += (sender, args) =>
+            {
+                Core.CoreEngine.Current.Logger.Error(args.Exception, "后台任务出现未处理的异常");
+                args.SetObserved();
+            };
+        }
+
+        private void App_DispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+        {
+            Core.CoreEngine.Current.Logger.Error(e.Exception, "界面出现未处理的异常");
+
+            // 主窗口还没建好时出错，继续运行只会留下一个看不见的进程，所以照常退出。
+            if (MainWindow == null || !MainWindow.IsLoaded)
+                return;
+
+            e.Handled = true;
+            if (showingError)
+                return;
+
+            showingError = true;
+            try
+            {
+                Alert.Show("程序遇到一个错误，已记录到日志", AlertTheme.Error);
+            }
+            catch (Exception ex)
+            {
+                Core.CoreEngine.Current.Logger.Error(ex, "显示错误提示失败");
+            }
+            finally
+            {
+                showingError = false;
+            }
+        }
+
+        #endregion
 
         #region 检测程序是否重复执行
         /// <summary>
@@ -58,23 +131,28 @@ namespace BingWallpaper
 
         static void RunOrExit()
         {
-            Process process = RunningInstance();
-            if (process != null)
+            bool createdNew = true;
+            try
             {
-                //MessageBox.Show("应用程序已经在运行中。。。");
-                Core.CoreEngine.Current.Logger.Info($"重复打开，应用程序已经在运行中");
-                HandleRunningInstance(process);
-                //Alert.Show("", "当前已正在运行程序", AlertTheme.Warning, new AlertConfig()
-                //{
-                //    OnAlertCloseCallback = () =>
-                //    {
-                //        System.Environment.Exit(0);
-                //    }
-                //});
-                //System.Threading.Thread.Sleep(3000);  
-                MessageBox.Show("程序已在运行中，请勿重复开启", "提醒");
-                System.Environment.Exit(0);
+                // 用命名互斥量判断是否已有实例，不会把同名的其他程序误判为本程序。
+                instanceMutex = new Mutex(true, InstanceMutexName, out createdNew);
             }
+            catch (Exception ex) when (ex is UnauthorizedAccessException || ex is WaitHandleCannotBeOpenedException)
+            {
+                Core.CoreEngine.Current.Logger.Warn(ex, "检测重复启动失败，按首次启动处理");
+            }
+
+            if (createdNew)
+                return;
+
+            instanceMutex.Dispose();
+            instanceMutex = null;
+            Core.CoreEngine.Current.Logger.Info($"重复打开，应用程序已经在运行中");
+            var process = RunningInstance();
+            if (process != null)
+                HandleRunningInstance(process);
+            MessageBox.Show("程序已在运行中，请勿重复开启", "提醒");
+            System.Environment.Exit(0);
         }
         private static void HandleRunningInstance(Process instance)
         {
@@ -82,18 +160,27 @@ namespace BingWallpaper
             SetForegroundWindow(instance.MainWindowHandle); //当到最前端  
 
         }
+
+        /// <summary>
+        /// 找到从同一个 exe 启动的另一个进程，用来把它的窗口调到前台。
+        /// </summary>
         private static Process RunningInstance()
         {
             Process currentProcess = Process.GetCurrentProcess();
-            Process[] Processes = Process.GetProcessesByName(currentProcess.ProcessName);
-            foreach (Process process in Processes)
+            string currentPath = currentProcess.MainModule.FileName;
+            foreach (Process process in Process.GetProcessesByName(currentProcess.ProcessName))
             {
-                if (process.Id != currentProcess.Id)
+                if (process.Id == currentProcess.Id)
+                    continue;
+
+                try
                 {
-                    if (Assembly.GetExecutingAssembly().Location.Replace("/", "\\") == currentProcess.MainModule.FileName)
-                    {
+                    if (string.Equals(process.MainModule.FileName, currentPath, StringComparison.OrdinalIgnoreCase))
                         return process;
-                    }
+                }
+                catch (Exception ex) when (ex is Win32Exception || ex is InvalidOperationException)
+                {
+                    // 没有权限读取或进程已退出，跳过。
                 }
             }
             return null;

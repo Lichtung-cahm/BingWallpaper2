@@ -83,7 +83,7 @@ namespace BingWallpaper.Utilities
         private void OpenSettingWindow(object sender, EventArgs e)
         {
             CoreEngine.Current.Logger.Info("任务栏图标点击：设置");
-            new SettingWindow().Show();
+            SettingWindow.ShowSingle(null);
         }
 
         private async void SetWallpaper(object sender, EventArgs e)
