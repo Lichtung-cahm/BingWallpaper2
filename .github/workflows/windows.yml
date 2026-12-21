@@ -12,11 +12,26 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 10.0.x
+      # 版本号的前三位取自 AssemblyInfo.cs，第四位用本次构建的序号，所以每次构建的版本号都不同。
+      - name: Set version
+        id: version
+        shell: pwsh
+        run: |
+          $file = 'BingWallpaper2/BingWallpaper2/Properties/AssemblyInfo.cs'
+          $text = [IO.File]::ReadAllText($file)
+          if ($text -notmatch 'AssemblyVersion\("(\d+)\.(\d+)\.(\d+)\.\d+"\)') { throw 'AssemblyVersion not found' }
+          $version = "$($Matches[1]).$($Matches[2]).$($Matches[3]).$env:GITHUB_RUN_NUMBER"
+          $text = $text -replace 'Assembly(File)?Version\("[0-9.]+"\)', "Assembly`$1Version(`"$version`")"
+          [IO.File]::WriteAllText($file, $text, (New-Object Text.UTF8Encoding $true))
+          "version=$version" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $version"
       - name: Restore and build
         run: dotnet build BingWallpaper2/BingWallpaper2.sln --configuration Release
       - name: Run tests
@@ -27,3 +42,70 @@ jobs:
           name: BingWallpaper2-Windows
           path: BingWallpaper2/Release/
           if-no-files-found: error
+
+  # 每次推送到 master 且构建和测试通过后，发布一个新的 Release，并标为最新版本。
+  release:
+    needs: build
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/master' &&
+      github.repository == 'Lichtung-cahm/BingWallpaper2'
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: BingWallpaper2-Windows
+          path: app
+      - name: Publish release
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){3}$ ]]
+          tag="v$VERSION"
+          (cd app && zip -qr ../BingWallpaper2-Windows.zip .)
+          sha=$(sha256sum BingWallpaper2-Windows.zip | cut -d' ' -f1)
+
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            # 重新运行同一次构建时，只替换安装包。
+            gh release upload "$tag" BingWallpaper2-Windows.zip --repo "$GITHUB_REPOSITORY" --clobber
+            exit 0
+          fi
+
+          previous=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2>/dev/null || true)
+          changes=""
+          if [[ -n "$previous" ]] && git rev-parse -q --verify "refs/tags/$previous" >/dev/null; then
+            changes=$(git log --no-merges --pretty='- %s' "$previous..$GITHUB_SHA" | grep -v '\[skip ci\]' || true)
+          fi
+          [[ -n "$changes" ]] || changes="- 见提交记录"
+
+          {
+            echo '## 使用方法'
+            echo
+            echo '1. 下载 `BingWallpaper2-Windows.zip`，将所有文件解压到同一目录。'
+            echo '2. 双击 `必应每日壁纸.exe`，点击「设为壁纸」应用当天图片。'
+            echo '3. 打开「相册」浏览最近 30 天的图片，或用「按日期查看」跳到更早的日期。选中图片后可以「设为壁纸」或「保存图片」。'
+            echo '4. 需要每日自动更新时，在「设置」开启「开机自动启动（主程序）」，设定时间并让程序在托盘后台运行。'
+            echo
+            echo '需要 Windows 和 .NET Framework 4.7.2 或更新的 .NET Framework。'
+            echo
+            echo "## 本版提交（自 ${previous:-上一版} 起）"
+            echo
+            echo "$changes"
+            echo
+            echo '## 文件校验'
+            echo
+            echo "Windows ZIP 的 SHA-256 为 \`$sha\`。"
+          } > release-notes.md
+
+          gh release create "$tag" BingWallpaper2-Windows.zip \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "必应每日壁纸 $VERSION" --notes-file release-notes.md

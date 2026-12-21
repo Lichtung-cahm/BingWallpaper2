@@ -6,7 +6,7 @@ BingWallpaper2 是一款 Windows 桌面壁纸工具。它能获取 Bing 每日�
 
 1. 在 [GitHub Releases](https://github.com/Lichtung-cahm/BingWallpaper2/releases/latest) 下载 Windows ZIP。
 2. 将整个压缩包解压到一个文件夹，双击 `必应每日壁纸.exe`。请保留同目录的 DLL 和 `Assets` 文件夹。
-3. 在主界面点「设为壁纸」应用当天的图片。顶部「相册」可按日期查看最近 30 天的图片，选中后也能设为壁纸。
+3. 在主界面点「设为壁纸」应用当天的图片。顶部「相册」默认显示最近 30 天的图片，也可以用「按日期查看」跳到更早的日期。选中图片后可以设为壁纸，或用「保存图片」存到电脑上。
 
 `AutoRunning.exe` 是开机换图的辅助程序，运行时会设置一次壁纸。日常使用请打开 `必应每日壁纸.exe`。运行需要 Windows 和 .NET Framework 4.7.2 或更高版本。
 
