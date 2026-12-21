@@ -76,5 +76,18 @@ namespace UnitTest
             Assert.AreNotEqual(name, WallpaperManager.AlbumCacheFileName(other, dimensions));
             Assert.AreNotEqual(name, WallpaperManager.AlbumCacheFileName(selected, (1366, 768)));
         }
+
+        [TestMethod]
+        public void SavingUsesTheOriginalImageAndAReadableFileName()
+        {
+            var date = new DateTime(2026, 11, 5);
+            var titled = new WallpaperAlbum.Photo(date, "OHR.Sunset_ZH-CN123", "晚霞/海边: \"黄昏\"?", null);
+            var untitled = new WallpaperAlbum.Photo(date, "OHR.Hills_ZH-CN456", "  ", null);
+
+            Assert.AreEqual("https://www.bing.com/th?id=OHR.Sunset_ZH-CN123_UHD.jpg",
+                WallpaperAlbum.GetOriginalImageUri(titled).AbsoluteUri);
+            Assert.AreEqual("必应壁纸_2026-11-05_晚霞海边 黄昏.jpg", WallpaperAlbum.GetSuggestedFileName(titled));
+            Assert.AreEqual("必应壁纸_2026-11-05.jpg", WallpaperAlbum.GetSuggestedFileName(untitled));
+        }
     }
 }

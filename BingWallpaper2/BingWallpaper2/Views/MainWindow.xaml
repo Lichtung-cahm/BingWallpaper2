@@ -54,7 +54,7 @@
                         <ContextMenu Style="{StaticResource MaterialMenu}">
                             <MenuItem Header="批量下载" Click="BtnDownload_Click"/>
                             <MenuItem Header="打开图片文件夹" Click="BtnOpenImageFolder_Click"/>
-                            <Separator Margin="7,3"/>
+                            <Separator Style="{StaticResource MaterialMenuSeparator}"/>
                             <MenuItem Header="查看发布版本" Click="BtnUpdate_Click"/>
                             <MenuItem Header="反馈" Click="BtnFeedback_Click"/>
                             <MenuItem Header="关于" Click="BtnAbout_Click"/>

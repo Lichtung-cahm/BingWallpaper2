@@ -1,4 +1,5 @@
 using BingWallpaper.Core;
+using Microsoft.Win32;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -17,6 +18,7 @@ namespace BingWallpaper
         private CancellationTokenSource loading;
         private CancellationTokenSource previewing;
         private CancellationTokenSource applying;
+        private CancellationTokenSource saving;
 
         public AlbumWindow()
         {
@@ -40,6 +42,7 @@ namespace BingWallpaper
             loading?.Cancel();
             previewing?.Cancel();
             applying?.Cancel();
+            saving?.Cancel();
             base.OnClosed(e);
         }
 
@@ -119,10 +122,11 @@ namespace BingWallpaper
             PreviewDetails.Visibility = Visibility.Collapsed;
             PreviewTitle.Text = "";
             PreviewCredit.Text = "";
-            if (applying == null)
+            if (applying == null && saving == null)
                 ApplyStatus.Text = "";
 
             ApplyWallpaperButton.IsEnabled = false;
+            SaveImageButton.IsEnabled = false;
             if (!(PhotoList.SelectedItem is PhotoTile tile))
             {
                 PreviewStatus.Text = "选择日期查看壁纸";
@@ -138,6 +142,7 @@ namespace BingWallpaper
             PreviewCredit.Visibility = PreviewCredit.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             PreviewDetails.Visibility = Visibility.Visible;
             ApplyWallpaperButton.IsEnabled = applying == null;
+            SaveImageButton.IsEnabled = saving == null;
             PreviewStatus.Text = "正在加载大图…";
             var request = new CancellationTokenSource();
             previewing = request;
@@ -202,6 +207,66 @@ namespace BingWallpaper
                 {
                     ApplyWallpaperLabel.Text = "设为壁纸";
                     ApplyWallpaperButton.IsEnabled = PhotoList.SelectedItem is PhotoTile;
+                }
+                request.Dispose();
+            }
+        }
+
+        private async void SaveImage_Click(object sender, RoutedEventArgs e)
+        {
+            if (saving != null || !(PhotoList.SelectedItem is PhotoTile tile))
+                return;
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "保存壁纸",
+                FileName = WallpaperAlbum.GetSuggestedFileName(tile.Photo),
+                DefaultExt = ".jpg",
+                Filter = "JPEG 图片 (*.jpg)|*.jpg",
+                AddExtension = true,
+                OverwritePrompt = true,
+                InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            var request = new CancellationTokenSource();
+            saving = request;
+            var token = request.Token;
+            var date = tile.Date.ToString("M 月 d 日");
+            var path = dialog.FileName;
+            SaveImageButton.IsEnabled = false;
+            SaveImageLabel.Text = "正在保存…";
+            ApplyStatus.Text = $"正在保存 {date}的图片";
+
+            try
+            {
+                await album.SaveImageAsync(tile.Photo, path, token);
+                if (!token.IsCancellationRequested)
+                    ApplyStatus.Text = $"已保存到 {path}";
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested)
+            {
+            }
+            catch (Exception ex)
+            {
+                CoreEngine.Current.Logger.Error(ex, $"保存相册图片失败 {tile.Date:yyyy-MM-dd}");
+                if (!token.IsCancellationRequested)
+                {
+                    ApplyStatus.Text = ex is UnauthorizedAccessException
+                        ? "没有权限写入这个位置，请换一个文件夹。"
+                        : ex is IOException
+                            ? "无法写入文件，可能被占用或磁盘已满。"
+                            : $"未能保存 {date}的图片，请检查网络后重试。";
+                }
+            }
+            finally
+            {
+                saving = null;
+                if (!token.IsCancellationRequested)
+                {
+                    SaveImageLabel.Text = "保存图片";
+                    SaveImageButton.IsEnabled = PhotoList.SelectedItem is PhotoTile;
                 }
                 request.Dispose();
             }

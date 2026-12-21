@@ -122,6 +122,20 @@
         </Setter>
     </Style>
 
+    <!-- 菜单的 ItemContainerStyle 只适用于 MenuItem。分隔线必须有自己的样式，
+         否则 WPF 会把 MenuItem 样式套到 Separator 上并抛出异常，导致打开菜单时闪退。 -->
+    <Style x:Key="MaterialMenuSeparator" TargetType="Separator">
+        <Setter Property="Margin" Value="7,3"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Separator">
+                    <Border Height="1" Background="{StaticResource SurfaceOutline}"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="MaterialMenu" TargetType="ContextMenu">
         <Setter Property="Placement" Value="Bottom"/>
         <Setter Property="VerticalOffset" Value="5"/>

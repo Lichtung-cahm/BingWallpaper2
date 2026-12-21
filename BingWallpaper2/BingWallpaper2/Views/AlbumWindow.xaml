@@ -236,11 +236,20 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBlock x:Name="ApplyStatus" Margin="0,0,12,0" FontSize="12"
                                                Foreground="{StaticResource OnSurfaceVariant}" TextWrapping="Wrap"
                                                VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
-                                    <Button x:Name="ApplyWallpaperButton" Grid.Column="1" IsEnabled="False"
+                                    <Button x:Name="SaveImageButton" Grid.Column="1" IsEnabled="False" Margin="0,0,8,0"
+                                            Style="{StaticResource MaterialTonalButton}"
+                                            AutomationProperties.Name="保存选中图片" Click="SaveImage_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="&#xE74E;" Style="{StaticResource MaterialIcon}" Margin="0,0,7,0"/>
+                                            <TextBlock x:Name="SaveImageLabel" Text="保存图片" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <Button x:Name="ApplyWallpaperButton" Grid.Column="2" IsEnabled="False"
                                             Style="{StaticResource MaterialPrimaryButton}"
                                             AutomationProperties.Name="将选中图片设为壁纸" Click="ApplyWallpaper_Click">
                                         <StackPanel Orientation="Horizontal">

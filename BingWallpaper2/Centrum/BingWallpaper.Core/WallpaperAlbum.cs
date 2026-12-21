@@ -3,6 +3,7 @@ using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
@@ -14,6 +15,7 @@ namespace BingWallpaper.Core
     public sealed class WallpaperAlbum
     {
         public const int Days = 30;
+        private const long MaxSavedImageBytes = 40 * 1024 * 1024;
 
         private static readonly Uri ImageHost = new Uri("https://www.bing.com");
         private static readonly HttpClient Client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
@@ -64,14 +66,123 @@ namespace BingWallpaper.Core
             return WallpaperManager.SetAlbumWallpaperAsync(photo, cancellationToken);
         }
 
-        internal static Uri GetImageUri(Photo photo, bool thumbnail)
+        /// <summary>
+        /// 把图片保存到用户选择的位置。优先保存 UHD 原图，拿不到时退回 1920x1080。
+        /// </summary>
+        public async Task SaveImageAsync(Photo photo, string path, CancellationToken cancellationToken)
+        {
+            if (photo == null)
+                throw new ArgumentNullException(nameof(photo));
+            if (string.IsNullOrWhiteSpace(path))
+                throw new ArgumentException("保存路径不能为空", nameof(path));
+
+            path = Path.GetFullPath(path);
+            var directory = Path.GetDirectoryName(path);
+            Directory.CreateDirectory(directory);
+            var tempPath = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
+            try
+            {
+                Exception failure = null;
+                foreach (var source in new[] { GetOriginalImageUri(photo), GetImageUri(photo, thumbnail: false) })
+                {
+                    try
+                    {
+                        await DownloadToFileAsync(source, tempPath, cancellationToken).ConfigureAwait(false);
+                        failure = null;
+                        break;
+                    }
+                    catch (Exception ex) when (!cancellationToken.IsCancellationRequested
+                        && (ex is HttpRequestException || ex is TaskCanceledException || ex is InvalidDataException))
+                    {
+                        failure = ex;
+                        CoreEngine.Current.Logger.Warn(ex, $"下载相册原图失败 {photo.Date:yyyy-MM-dd} {source.Query}");
+                    }
+                }
+
+                if (failure != null)
+                    throw new HttpRequestException("无法从 Bing 下载这张图片", failure);
+
+                cancellationToken.ThrowIfCancellationRequested();
+                if (File.Exists(path))
+                    File.Delete(path);
+                File.Move(tempPath, path);
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+        }
+
+        /// <summary>
+        /// 保存对话框里默认的文件名，例如“必应壁纸_2026-11-05_晚霞.jpg”。
+        /// </summary>
+        public static string GetSuggestedFileName(Photo photo)
         {
             if (photo == null)
                 throw new ArgumentNullException(nameof(photo));
 
-            var size = thumbnail ? "400x240" : "1920x1080";
+            var name = $"必应壁纸_{photo.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+            var title = new string((photo.Title ?? "")
+                .Where(c => !Path.GetInvalidFileNameChars().Contains(c) && !char.IsControl(c))
+                .ToArray()).Trim().TrimEnd('.');
+            if (title.Length > 40)
+                title = title.Substring(0, 40).Trim();
+            return title.Length > 0 ? $"{name}_{title}.jpg" : $"{name}.jpg";
+        }
+
+        internal static Uri GetImageUri(Photo photo, bool thumbnail)
+        {
+            return BuildImageUri(photo, thumbnail ? "400x240" : "1920x1080");
+        }
+
+        internal static Uri GetOriginalImageUri(Photo photo)
+        {
+            return BuildImageUri(photo, "UHD");
+        }
+
+        private static Uri BuildImageUri(Photo photo, string size)
+        {
+            if (photo == null)
+                throw new ArgumentNullException(nameof(photo));
+
             var id = Uri.EscapeDataString($"{photo.ImageKey}_{size}.jpg");
             return new Uri(ImageHost, $"/th?id={id}");
+        }
+
+        private static async Task DownloadToFileAsync(Uri source, string path, CancellationToken cancellationToken)
+        {
+            using (var response = await Client.GetAsync(source, HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                var mediaType = response.Content.Headers.ContentType?.MediaType;
+                if (mediaType == null || !mediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException($"Bing 返回的不是图片：{mediaType}");
+                if (response.Content.Headers.ContentLength > MaxSavedImageBytes)
+                    throw new InvalidDataException("图片过大");
+
+                using (var input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                using (var output = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true))
+                {
+                    var buffer = new byte[81920];
+                    long total = 0;
+                    int read;
+                    while ((read = await input.ReadAsync(buffer, 0, buffer.Length, cancellationToken)
+                        .ConfigureAwait(false)) > 0)
+                    {
+                        if (total == 0 && (read < 2 || buffer[0] != 0xFF || buffer[1] != 0xD8))
+                            throw new InvalidDataException("Bing 返回的不是 JPEG 图片");
+                        total += read;
+                        if (total > MaxSavedImageBytes)
+                            throw new InvalidDataException("图片过大");
+                        await output.WriteAsync(buffer, 0, read, cancellationToken).ConfigureAwait(false);
+                    }
+
+                    if (total == 0)
+                        throw new InvalidDataException("Bing 返回了空文件");
+                }
+            }
         }
 
         private static async Task<IReadOnlyList<Photo>> TryGetMetadataAsync(
