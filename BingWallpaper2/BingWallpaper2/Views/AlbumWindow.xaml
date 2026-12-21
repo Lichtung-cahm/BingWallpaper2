@@ -134,13 +134,25 @@
                     <TextBlock x:Name="AlbumStatus" FontSize="13" Margin="0,3,0,0" TextWrapping="Wrap"
                                Foreground="{StaticResource OnSurfaceVariant}" AutomationProperties.LiveSetting="Polite"/>
                 </StackPanel>
-                <Button Grid.Column="2" Style="{StaticResource MaterialTonalButton}" VerticalAlignment="Center"
-                        AutomationProperties.Name="刷新相册" Click="Reload_Click">
-                    <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="&#xE72C;" Style="{StaticResource MaterialIcon}" Margin="0,0,8,0"/>
-                        <TextBlock Text="刷新" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Button>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="JumpDateLabel" Text="按日期查看" FontSize="13" Margin="0,0,8,0"
+                               VerticalAlignment="Center" Foreground="{StaticResource OnSurfaceVariant}"/>
+                    <DatePicker x:Name="JumpDate" Width="150" Height="34" Margin="0,0,10,0" VerticalAlignment="Center"
+                                VerticalContentAlignment="Center" FontSize="13" SelectedDateFormat="Short"
+                                AutomationProperties.LabeledBy="{Binding ElementName=JumpDateLabel}"
+                                SelectedDateChanged="JumpDate_SelectedDateChanged"/>
+                    <Button x:Name="BackToRecentButton" Style="{StaticResource MaterialTextButton}" Margin="0,0,6,0"
+                            Visibility="Collapsed" AutomationProperties.Name="回到最近 30 天" Click="BackToRecent_Click">
+                        <TextBlock Text="回到最近" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </Button>
+                    <Button Style="{StaticResource MaterialTonalButton}" VerticalAlignment="Center"
+                            AutomationProperties.Name="刷新相册" Click="Reload_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;" Style="{StaticResource MaterialIcon}" Margin="0,0,8,0"/>
+                            <TextBlock Text="刷新" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
             </Grid>
 
             <Grid Grid.Row="1">
@@ -156,7 +168,7 @@
                             <RowDefinition Height="10"/>
                             <RowDefinition Height="*"/>
                         </Grid.RowDefinitions>
-                        <TextBlock Text="最近 30 天" Foreground="{StaticResource OnSurface}" FontSize="17"
+                        <TextBlock x:Name="RangeTitle" Text="最近 30 天" Foreground="{StaticResource OnSurface}" FontSize="17"
                                    FontWeight="SemiBold" Margin="2,0,0,0"/>
                         <ProgressBar x:Name="AlbumProgress" Grid.Row="1" IsIndeterminate="True"
                                      Height="3" Margin="2,0,10,0" Visibility="Hidden"

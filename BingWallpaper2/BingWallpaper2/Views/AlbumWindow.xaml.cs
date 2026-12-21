@@ -19,10 +19,14 @@ namespace BingWallpaper
         private CancellationTokenSource previewing;
         private CancellationTokenSource applying;
         private CancellationTokenSource saving;
+        private DateTime? viewDate;
+        private bool settingDate;
 
         public AlbumWindow()
         {
             InitializeComponent();
+            JumpDate.DisplayDateStart = WallpaperAlbum.EarliestDate;
+            JumpDate.DisplayDateEnd = DateTime.Today;
             Loaded += AlbumWindow_Loaded;
         }
 
@@ -35,6 +39,42 @@ namespace BingWallpaper
         private async void Reload_Click(object sender, RoutedEventArgs e)
         {
             await ReloadAsync();
+        }
+
+        private async void JumpDate_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
+        {
+            e.Handled = true;
+            if (settingDate)
+                return;
+
+            var date = JumpDate.SelectedDate?.Date;
+            if (date > DateTime.Today)
+            {
+                SetPickerDate(DateTime.Today);
+                date = DateTime.Today;
+            }
+            viewDate = date;
+            await ReloadAsync();
+        }
+
+        private async void BackToRecent_Click(object sender, RoutedEventArgs e)
+        {
+            SetPickerDate(null);
+            viewDate = null;
+            await ReloadAsync();
+        }
+
+        private void SetPickerDate(DateTime? date)
+        {
+            settingDate = true;
+            try
+            {
+                JumpDate.SelectedDate = date;
+            }
+            finally
+            {
+                settingDate = false;
+            }
         }
 
         protected override void OnClosed(EventArgs e)
@@ -52,26 +92,43 @@ namespace BingWallpaper
             var request = new CancellationTokenSource();
             loading = request;
             var token = request.Token;
+            var date = viewDate;
             PhotoList.ItemsSource = null;
+            RangeTitle.Text = date == null
+                ? "最近 30 天"
+                : $"{date:yyyy 年 M 月 d 日}及之前 {WallpaperAlbum.DateViewDays - 1} 天";
+            BackToRecentButton.Visibility = date == null ? Visibility.Collapsed : Visibility.Visible;
             AlbumStatus.Text = "正在读取壁纸日期…";
             AlbumProgress.Visibility = Visibility.Visible;
 
             try
             {
-                var photos = await album.GetRecentAsync(token);
+                var photos = date == null
+                    ? await album.GetRecentAsync(token)
+                    : await album.GetDaysEndingAtAsync(date.Value, token);
                 token.ThrowIfCancellationRequested();
                 var tiles = photos.Select(photo => new PhotoTile(photo)).ToArray();
                 PhotoList.ItemsSource = tiles;
                 if (tiles.Length == 0)
                 {
-                    AlbumStatus.Text = "暂时无法加载相册。请检查网络后刷新。";
+                    AlbumStatus.Text = date == null
+                        ? "暂时无法加载相册。请检查网络后刷新。"
+                        : $"没有找到 {date:yyyy-MM-dd} 前后的壁纸。日期可能早于存档，或者网络有问题。";
                     return;
                 }
 
-                AlbumStatus.Text = tiles.Length == WallpaperAlbum.Days
+                int expected = date == null ? WallpaperAlbum.Days : WallpaperAlbum.DateViewDays;
+                AlbumStatus.Text = tiles.Length == expected
                     ? $"{photos.Last().Date:yyyy-MM-dd} 至 {photos[0].Date:yyyy-MM-dd} · {tiles.Length} 张"
                     : $"已找到 {tiles.Length} 张壁纸，部分日期暂时缺图";
-                PhotoList.SelectedIndex = 0;
+
+                int selected = date == null ? 0 : Array.FindIndex(tiles, tile => tile.Date == date.Value);
+                if (selected < 0)
+                {
+                    selected = 0;
+                    AlbumStatus.Text = $"存档里没有 {date:yyyy-MM-dd} 的壁纸，已显示附近的日期";
+                }
+                PhotoList.SelectedIndex = selected;
 
                 using (var limit = new SemaphoreSlim(4))
                     await Task.WhenAll(tiles.Select(tile => LoadThumbnailAsync(tile, limit, token)));

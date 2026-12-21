@@ -22,12 +22,50 @@ namespace UnitTest
                 {'date':'2026-11-11','bing_url':null}
             ]");
 
-            Assert.AreEqual(2, photos.Count);
+            // 日期无效的条目丢弃；Bing 链接不可信的条目保留，但只用存档图片。
+            Assert.AreEqual(6, photos.Count);
             Assert.AreEqual(new DateTime(2026, 11, 5), photos[0].Date);
             Assert.AreEqual("晚霞", photos[0].Title);
             Assert.AreEqual("Image credit", photos[0].Credit);
             Assert.AreEqual("OHR.Sunset_ZH-CN123", photos[0].ImageKey);
             Assert.AreEqual("OHR.Hills_ZH-CN456", photos[1].ImageKey);
+            Assert.IsTrue(photos.Skip(2).All(photo => photo.ImageKey == null));
+            Assert.AreEqual("https://bing.npanuhin.me/CN/zh/2026-11-07.jpg", photos[2].ArchiveImage.AbsoluteUri);
+        }
+
+        [TestMethod]
+        public void OldOrPlaceholderBingLinksFallBackToTheArchiveImage()
+        {
+            var photos = WallpaperAlbum.ParseHistory(@"[
+                {'date':'2015-03-01','bing_url':'https://www.bing.com/th?id=OHR.Placeholder_ZH-CN1_UHD.jpg'},
+                {'date':'2015-03-02','bing_url':'https://www.bing.com/th?id=OHR.Placeholder_ZH-CN1_UHD.jpg'}
+            ]");
+
+            Assert.AreEqual(2, photos.Count);
+            Assert.IsTrue(photos.All(photo => photo.ImageKey == null));
+            CollectionAssert.AreEqual(new[] { new Uri("https://bing.npanuhin.me/CN/zh/2015-03-01.jpg") },
+                WallpaperAlbum.GetFullImageSources(photos[0]).ToArray());
+
+            var today = new DateTime(2026, 12, 21);
+            var old = new WallpaperAlbum.Photo(new DateTime(2020, 5, 1), "OHR.Old_ZH-CN1", null, null);
+            var recent = new WallpaperAlbum.Photo(new DateTime(2026, 12, 1), "OHR.New_ZH-CN1", null, null);
+            Assert.IsFalse(WallpaperAlbum.UsesBingImage(old, today));
+            Assert.IsTrue(WallpaperAlbum.UsesBingImage(recent, today));
+        }
+
+        [TestMethod]
+        public void DateViewListsThePickedDayAndTheDaysBefore()
+        {
+            var picked = new DateTime(2018, 3, 1);
+            var history = Enumerable.Range(-3, 12)
+                .Select(offset => new WallpaperAlbum.Photo(picked.AddDays(-offset), null, null, null))
+                .Where(photo => photo.Date != picked.AddDays(-2));
+
+            var photos = WallpaperAlbum.MergeRange(history, picked, WallpaperAlbum.DateViewDays);
+
+            Assert.AreEqual(6, photos.Count);
+            Assert.AreEqual(picked, photos[0].Date);
+            Assert.AreEqual(picked.AddDays(-6), photos.Last().Date);
         }
 
         [TestMethod]

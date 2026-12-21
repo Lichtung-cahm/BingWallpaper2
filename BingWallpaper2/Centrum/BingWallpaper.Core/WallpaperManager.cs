@@ -80,8 +80,10 @@ namespace BingWallpaper.Core
                 var path = Path.Combine(directory, AlbumCacheFileName(photo, dimensions));
                 if (!IsCached(path, dimensions))
                 {
-                    await DownloadImageAsync(WallpaperAlbum.GetImageUri(photo, thumbnail: false), directory, path,
-                        dimensions, cancellationToken).ConfigureAwait(false);
+                    var bytes = await WallpaperAlbum.DownloadFirstAsync(WallpaperAlbum.GetFullImageSources(photo),
+                        cancellationToken).ConfigureAwait(false);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    WriteImage(bytes, directory, path, dimensions, cancellationToken);
                 }
                 return path;
             }
@@ -206,17 +208,26 @@ namespace BingWallpaper.Core
         private static async Task DownloadImageAsync(Uri source, string directory, string path,
             (int width, int height) dimensions, CancellationToken cancellationToken)
         {
+            byte[] bytes;
+            using (var response = await Client.GetAsync(source, cancellationToken).ConfigureAwait(false))
+            {
+                response.EnsureSuccessStatusCode();
+                bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            WriteImage(bytes, directory, path, dimensions, cancellationToken);
+        }
+
+        /// <summary>
+        /// 把下载好的图片按所需尺寸写入缓存文件。
+        /// </summary>
+        private static void WriteImage(byte[] bytes, string directory, string path,
+            (int width, int height) dimensions, CancellationToken cancellationToken)
+        {
             Directory.CreateDirectory(directory);
             string tempPath = Path.Combine(directory, Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
-                byte[] bytes;
-                using (var response = await Client.GetAsync(source, cancellationToken).ConfigureAwait(false))
-                {
-                    response.EnsureSuccessStatusCode();
-                    bytes = await response.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                }
-                cancellationToken.ThrowIfCancellationRequested();
                 using (var stream = new MemoryStream(bytes))
                 using (var image = Image.FromStream(stream, false, true))
                 {
@@ -334,7 +345,7 @@ namespace BingWallpaper.Core
         {
             using (var hash = SHA256.Create())
             {
-                var bytes = hash.ComputeHash(Encoding.UTF8.GetBytes(photo.ImageKey));
+                var bytes = hash.ComputeHash(Encoding.UTF8.GetBytes(photo.CacheKey));
                 var key = BitConverter.ToString(bytes, 0, 12).Replace("-", "").ToLowerInvariant();
                 var fileName = Path.GetFileNameWithoutExtension(CacheFileName(photo.Date, dimensions));
                 return $"{fileName}_{key}.jpg";
