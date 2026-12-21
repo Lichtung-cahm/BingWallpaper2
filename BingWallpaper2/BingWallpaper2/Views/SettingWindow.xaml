@@ -1,53 +1,88 @@
 ﻿<Window x:Class="BingWallpaper.SettingWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:BingWallpaper"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         xmlns:ccontrols="clr-namespace:BingWallpaper.CControls"
-        mc:Ignorable="d"
-        Title="SettingWindow" Height="450" Width="450" WindowStartupLocation="CenterScreen" ResizeMode="NoResize" WindowStyle="None" Loaded="Window_Loaded" Closed="Window_Closed" Background="#FDDD" >
-    <Grid >
-        <StackPanel>
-            <Grid Background="#3fff" Height="55" MouseLeftButtonDown="HeadBar_MouseLeftButtonDown" >
-                <TextBlock Text="设置" FontSize="28" Margin="10" HorizontalAlignment="Left"/>
-                <Grid Margin="10 " HorizontalAlignment="Right">
-                    <Button Name="BtnClose" Content="&#xEF2C;" ToolTip="关闭" Style="{StaticResource BtnInfoStyle}" Click="BtnClose_Click" />
-                </Grid>
-            </Grid>
-            <StackPanel Margin="10,5,10,5">
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="图片保存目录：" FontWeight="Bold"/>
-                    <Grid Margin="10" >
+        Title="设置" Loaded="Window_Loaded" Closed="Window_Closed" Width="480" SizeToContent="Height"
+        WindowStartupLocation="CenterScreen" WindowStyle="None" ResizeMode="NoResize"
+        FontFamily="Microsoft YaHei UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <ResourceDictionary Source="../Styles/Material.xaml"/>
+    </Window.Resources>
+    <shell:WindowChrome.WindowChrome>
+        <shell:WindowChrome CaptionHeight="64" ResizeBorderThickness="0" GlassFrameThickness="0"
+                            CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </shell:WindowChrome.WindowChrome>
+    <Border Background="{StaticResource MaterialBackground}" BorderBrush="{StaticResource SurfaceOutline}"
+            BorderThickness="1">
+    <DockPanel>
+        <Grid DockPanel.Dock="Top" Height="64" Margin="20,0,10,0">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Width="36" Height="36" CornerRadius="12" Background="{StaticResource PrimaryContainer}">
+                    <TextBlock Text="&#xE713;" Style="{StaticResource MaterialIcon}" FontSize="17"
+                               Foreground="{StaticResource OnPrimaryContainer}" HorizontalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="设置" Margin="11,0,0,0" VerticalAlignment="Center" FontSize="20"
+                           FontWeight="SemiBold" Foreground="{StaticResource OnSurface}"/>
+            </StackPanel>
+            <Button Name="BtnClose" Content="&#xE8BB;" ToolTip="关闭" AutomationProperties.Name="关闭"
+                    HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource MaterialIconButton}"
+                    shell:WindowChrome.IsHitTestVisibleInChrome="True" Click="BtnClose_Click"/>
+        </Grid>
+        <StackPanel Margin="20,0,20,8">
+            <Border Style="{StaticResource MaterialCard}">
+                <StackPanel>
+                    <TextBlock Text="图片保存位置" Style="{StaticResource MaterialSectionTitle}"/>
+                    <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition></ColumnDefinition>
-                            <ColumnDefinition Width="70"></ColumnDefinition>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" Text="C:\Program Files\BingWallpaper" TextTrimming="CharacterEllipsis"  VerticalAlignment="Center" Name="tbImageSavePath" FontSize="12" Foreground="#a000" />
-                        <Button Grid.Column="1" Name="btnChoosePath" Width="65" Content="选择目录" Style="{StaticResource SettingBtnStyle}" HorizontalAlignment="Right" Click="btnChoosePath_Click" />
+                        <TextBlock Name="tbImageSavePath" Style="{StaticResource MaterialBodyText}" Margin="0,0,12,0"
+                                   TextTrimming="CharacterEllipsis"/>
+                        <Button Grid.Column="1" Name="btnChoosePath" Content="选择文件夹"
+                                Style="{StaticResource MaterialTonalButton}" Click="btnChoosePath_Click"/>
                     </Grid>
                 </StackPanel>
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="启动：" FontWeight="Bold"/>
-                    <CheckBox Name="ckbAutoStart" Content="开机自动启动（主程序）" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Tag="autostart" Click="ckbAutoRun_Click"/>
-                    <CheckBox Name="ckbAutoSet" Content="开机自动设置壁纸" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Tag="autoset" Click="ckbAutoRun_Click"/>
-                    <StackPanel  Margin="30 0" Orientation="Horizontal">
-                        <TextBlock Text="指定开机设置时间：" FontSize="14"  Foreground="#a000" VerticalAlignment="Center"/>
-                        <ccontrols:NumberBox x:Name="tboxSetHour" Text="0" FontSize="14"  Foreground="#a000" NumType="Int"  MaxValue="23" MinValue="0" VerticalContentAlignment="Center" TextAlignment="Center" VerticalAlignment="Center" Width="25" Background="{x:Null}"/>
-                        <TextBlock Text=":" FontSize="14" Margin="2 0" Foreground="#a000" VerticalAlignment="Center"/>
-                        <ccontrols:NumberBox x:Name="tboxSetMinute" Text="5" FontSize="14"  Foreground="#a000" NumType="Int"  MaxValue="59" MinValue="0" VerticalContentAlignment="Center" TextAlignment="Center" VerticalAlignment="Center" Width="25" Background="{x:Null}"/>
-                        <Button Name="btnSetTimeSave" Content="应用"  VerticalAlignment="Center" Margin="10 0" Width="50" Style="{StaticResource SettingBtnStyle}" Click="btnSetTimeSave_Click"/>
+            </Border>
+            <Border Style="{StaticResource MaterialCard}">
+                <StackPanel>
+                    <TextBlock Text="启动" Style="{StaticResource MaterialSectionTitle}"/>
+                    <CheckBox Name="ckbAutoStart" Content="开机自动启动（主程序）" Tag="autostart"
+                              Style="{StaticResource MaterialCheckBox}" Click="ckbAutoRun_Click"/>
+                    <CheckBox Name="ckbAutoSet" Content="开机自动设置壁纸" Tag="autoset"
+                              Style="{StaticResource MaterialCheckBox}" Click="ckbAutoRun_Click"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                        <TextBlock x:Name="SetTimeLabel" Text="每天自动更换时间" Style="{StaticResource MaterialBodyText}"
+                                   Foreground="{StaticResource OnSurface}" FontSize="14" Margin="0,0,12,0"/>
+                        <ccontrols:NumberBox x:Name="tboxSetHour" Width="52" TextAlignment="Center" NumType="Int"
+                                             MinValue="0" MaxValue="23" Style="{StaticResource MaterialTextField}"
+                                             AutomationProperties.Name="小时"/>
+                        <TextBlock Text=":" Margin="6,0" Style="{StaticResource MaterialBodyText}" FontSize="16"/>
+                        <ccontrols:NumberBox x:Name="tboxSetMinute" Width="52" TextAlignment="Center" NumType="Int"
+                                             MinValue="0" MaxValue="59" Style="{StaticResource MaterialTextField}"
+                                             AutomationProperties.Name="分钟"/>
+                        <Button Name="btnSetTimeSave" Content="应用" Margin="12,0,0,0"
+                                Style="{StaticResource MaterialTonalButton}" Click="btnSetTimeSave_Click"/>
                     </StackPanel>
                 </StackPanel>
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="关闭：" FontWeight="Bold"/>
-                    <CheckBox Name="ckbQuitIsHidden" Content="点击关闭按钮最小化至托盘" VerticalAlignment="Center" Margin="10" VerticalContentAlignment="Center" Background="Transparent" FontSize="14"  Foreground="#a000" Cursor="Hand" Checked="ckbQuitIsHidden_Checked" Unchecked="ckbQuitIsHidden_Checked"/>
+            </Border>
+            <Border Style="{StaticResource MaterialCard}">
+                <StackPanel>
+                    <TextBlock Text="关闭" Style="{StaticResource MaterialSectionTitle}"/>
+                    <CheckBox Name="ckbQuitIsHidden" Content="点击关闭按钮时最小化到托盘"
+                              Style="{StaticResource MaterialCheckBox}"
+                              Checked="ckbQuitIsHidden_Checked" Unchecked="ckbQuitIsHidden_Checked"/>
                 </StackPanel>
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="其他：" FontWeight="Bold"/>
-                    <Button Name="btnCreateLik" Content="创建桌面快捷方式" HorizontalAlignment="Left" Margin="11 10 0 10" Width="130" Style="{StaticResource SettingBtnStyle}" Click="btnCreateLik_Click"/>
+            </Border>
+            <Border Style="{StaticResource MaterialCard}">
+                <StackPanel>
+                    <TextBlock Text="其他" Style="{StaticResource MaterialSectionTitle}"/>
+                    <Button Name="btnCreateLik" Content="创建桌面快捷方式" HorizontalAlignment="Left"
+                            Style="{StaticResource MaterialTonalButton}" Click="btnCreateLik_Click"/>
                 </StackPanel>
-            </StackPanel>
+            </Border>
         </StackPanel>
-    </Grid>
+    </DockPanel>
+    </Border>
 </Window>
